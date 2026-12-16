@@ -1,0 +1,10 @@
+slug: web_summarizer
+name: Web Summarizer
+category: research
+description: >-
+  Fetches a public web page and returns its readable content as clean Markdown
+  (headings, paragraphs, lists and links), with scripts, styles and navigation
+  chrome removed. Useful for summarizing articles and documentation.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 30

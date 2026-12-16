@@ -1,0 +1,25 @@
+# Local development: gateway (hot reload) + Redis
+services:
+  gateway:
+    build: .
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/app
+    command: ["uvicorn", "gateway:app", "--host", "0.0.0.0", "--port", "8080", "--reload"]
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
