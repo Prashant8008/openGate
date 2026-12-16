@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+openGate gateway: a multi-tenant remote MCP server (Streamable HTTP, stateless) on FastAPI. Each user connects with one URL plus `Authorization: Bearer sk_live_...`; the gateway authenticates the key against Supabase, shows only the skills that user enabled, and meters credits per tool call. Deploy target is GCP Cloud Run (`Dockerfile`).
+
+Uses the `mcp` SDK 2.x, where `FastMCP` is renamed `MCPServer` (`mcp.server.mcpserver`). Same API (`@mcp.tool()`, `streamable_http_app(stateless_http=True)`); don't "fix" imports back to `FastMCP`.
+
+## Commands
+
+Development happens on Windows (PowerShell); Python 3.12.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+Copy-Item .env.example .env   # fill SUPABASE_URL, SUPABASE_SERVICE_KEY, ENCRYPTION_KEY
+.\.venv\Scripts\python -m uvicorn gateway:app --host 0.0.0.0 --port 8080 --reload
+docker compose up --build     # gateway (hot reload) + Redis
+```
+
+Generate an `ENCRYPTION_KEY`: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+
+Database: run `schema.sql` in the Supabase SQL editor (idempotent, safe to re-run). Test users, enabling a skill and minting a key (`select public.create_api_key(<user id>)`) are in README.md section 1.
+
+There is no test suite, linter config or CI yet. Manual testing is via `curl.exe` against `/health`, `/skills` and `/mcp` (README.md section 3; in PowerShell use `curl.exe`, not the `curl` alias, and send JSON-RPC bodies from files). Because the server is stateless, `tools/list` and `tools/call` work without `initialize` or a session id.
+
+## Architecture
+
+Request path for `/mcp` (all in `gateway.py`, backed by `core/`):
+
+1. `TenantAuthMiddleware` (pure ASGI, so SSE streaming isn't buffered) extracts the bearer key, and `core/database.py` SHA-256 hashes it, looks up `api_keys` joined with `profiles`, `user_skills` and `oauth_connections` in one PostgREST query, decrypts OAuth tokens with Fernet, and builds an `AuthenticatedUser`. Failures are `GatewayAuthError` subclasses carrying the HTTP status (401 missing/invalid, 403 revoked, 402 zero credits, 503 DB not configured/unreachable) and are written as JSON directly from the middleware.
+2. The user is stored in a `ContextVar` (`core/context.py`); tool code reads it via `get_current_user()`. This is what makes concurrent tenants on one instance safe.
+3. `TenantMCPServer` (subclass of `MCPServer`) filters `list_tools` to the tenant's enabled skills and, on `call_tool`, enforces enablement, `required_oauth`, minimum balance (`credit_cost`) and `timeout_seconds` (anyio `fail_after`). Errors and timeouts are logged to `execution_logs` with 0 credits.
+4. Credits are charged by the skill handler, not the gateway, by calling `deduct_credits(user_id, cost, slug)` only after success. That calls the `deduct_user_credits` RPC in `schema.sql`, which atomically decrements and inserts the `execution_logs` success row, then updates the in-request user snapshot and invalidates the Redis auth cache entry.
+
+Other details that span files:
+
+- The MCP app's route is appended directly to the FastAPI router (not mounted), so the endpoint is exactly `/mcp` with no redirect. The MCP session manager runs inside FastAPI's `lifespan`.
+- Middleware order matters: CORS is added last so it runs first and answers preflights before auth.
+- Redis is optional (`REDIS_URL`); it only caches the raw key lookup row for `AUTH_CACHE_TTL_SECONDS` (OAuth tokens stay encrypted in the cache). Redis failures degrade to no cache, never to errors.
+- The gateway uses the Supabase service-role key, which bypasses RLS. The RLS policies in `schema.sql` exist for the future dashboard (users read their own data; only the service role can execute `deduct_user_credits`). New tables need matching RLS and grants there.
+- API keys: plaintext is returned once by `create_api_key`; only the hash and a 12-char prefix are stored. Format is validated by `_API_KEY_PATTERN` in `core/database.py`.
+- `MCP_ALLOWED_HOSTS` empty disables DNS-rebinding protection on purpose (Cloud Run hostnames aren't known ahead of time).
+
+## Skills
+
+`core/loader.py` auto-discovers every `skills/<slug>/` containing `skill.yaml` and `handler.py`:
+
+- `skill.yaml` is validated by `SkillManifest` (`slug`, `name`, `category`, `description`, `credit_cost`, `required_oauth`, `timeout_seconds`). The folder name must equal `slug` (`^[a-z][a-z0-9_]{1,63}$`).
+- `handler.py` must define `register_tools(mcp, get_current_user, deduct_credits)`. The `mcp` passed in is a `SkillRegistrar` proxy that records which tool names a skill registers; that mapping is how the gateway knows which skill owns a tool. Tool names must be globally unique across skills, and a skill must register at least one tool.
+- Handlers are imported by file path as `opengate_skills.<slug>.handler`, so use absolute imports only. A skill that fails to load is logged and skipped (see `registry.errors`), never crashing the gateway.
+- Handlers raise `mcp.server.mcpserver.exceptions.ToolError` for user-facing errors and must charge credits themselves on success. `skills/web_summarizer/handler.py` is the reference implementation, including the SSRF guard (public IPs only, re-checked on every redirect hop) that any skill fetching user-supplied URLs should follow.
+
+## Conventions
+
+- `.gitattributes` forces LF line endings (`* text=auto eol=lf`) for Linux container builds; keep shell/Docker files LF even when editing on Windows.
+- The roadmap (dashboard, OAuth vault UI, sandboxed heavy skills, async jobs, payments) is not in this repo yet; this repo is the gateway only.

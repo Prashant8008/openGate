@@ -184,6 +184,19 @@ grant execute on function public.create_api_key(uuid) to authenticated, service_
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
+-- Table privileges. Newer Supabase projects no longer grant table access to the
+-- API roles by default, so grant it explicitly (RLS below still applies to
+-- authenticated; service_role bypasses RLS).
+grant select, insert, update, delete on
+    public.profiles, public.api_keys, public.user_skills,
+    public.oauth_connections, public.execution_logs
+to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
+grant select on public.profiles, public.api_keys, public.user_skills, public.execution_logs to authenticated;
+grant insert, update, delete on public.user_skills to authenticated;
+grant delete on public.api_keys, public.oauth_connections to authenticated;
+
 -- -----------------------------------------------------------------------------
 -- Row Level Security
 -- -----------------------------------------------------------------------------
