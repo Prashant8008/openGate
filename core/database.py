@@ -159,6 +159,37 @@ class Database:
             raise RuntimeError("ENCRYPTION_KEY is not set")
         return self._fernet.encrypt(token.encode("utf-8")).decode("utf-8")
 
+    # ------------------------------------------------------------------ OAuth connections
+    async def user_id_from_dashboard_jwt(self, jwt: str) -> str | None:
+        """Verify a Supabase Auth access token (sent by the dashboard) and return its user id."""
+        client = self._require_client()
+        try:
+            response = await client.auth.get_user(jwt)
+        except Exception:
+            return None
+        user = getattr(response, "user", None)
+        return str(user.id) if user else None
+
+    async def get_oauth_token(self, user_id: str, provider: str) -> str | None:
+        client = self._require_client()
+        response = await (
+            client.table("oauth_connections").select("encrypted_token")
+            .eq("user_id", user_id).eq("provider", provider).limit(1).execute()
+        )
+        rows = response.data or []
+        return self.decrypt_token(rows[0]["encrypted_token"]) if rows else None
+
+    async def save_oauth_token(self, user_id: str, provider: str, plaintext: str) -> None:
+        client = self._require_client()
+        await client.table("oauth_connections").upsert(
+            {"user_id": user_id, "provider": provider, "encrypted_token": self.encrypt_token(plaintext)},
+            on_conflict="user_id,provider",
+        ).execute()
+
+    async def delete_oauth_connection(self, user_id: str, provider: str) -> None:
+        client = self._require_client()
+        await client.table("oauth_connections").delete().eq("user_id", user_id).eq("provider", provider).execute()
+
     # ------------------------------------------------------------------ cache
     async def _cache_get(self, key_hash: str) -> dict[str, Any] | None:
         if self._redis is None:

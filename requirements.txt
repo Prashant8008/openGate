@@ -10,3 +10,4 @@ cryptography>=44
 pypdf>=5,<7
 youtube-transcript-api>=1.2,<2
 google-genai>=1.30,<3
+tzdata>=2024.1

@@ -44,6 +44,7 @@ from core.context import (
 )
 from core.database import GatewayAuthError, authenticate_request, db, deduct_credits, log_execution
 from core.loader import SkillRegistry, load_skills
+from core.oauth import router as oauth_router
 
 VERSION = "0.1.0"
 MCP_PATH = "/mcp"
@@ -202,6 +203,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="openGate Gateway", version=VERSION, lifespan=lifespan)
+app.include_router(oauth_router)
 
 
 @app.get("/health", tags=["ops"])

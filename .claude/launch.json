@@ -4,7 +4,7 @@
     {
       "name": "gateway",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "uvicorn", "gateway:app", "--host", "127.0.0.1", "--port", "8080"],
+      "runtimeArgs": ["-m", "uvicorn", "gateway:app", "--host", "127.0.0.1", "--port", "8080", "--reload"],
       "port": 8080
     },
     {

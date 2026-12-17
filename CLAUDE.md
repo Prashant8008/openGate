@@ -57,6 +57,8 @@ Other details that span files:
 - AI-powered skills call Gemini only through `core/llm.py` `generate_structured(PydanticModel, contents)` (async, schema-validated, errors become `ToolError`). Let the model extract; do checks and arithmetic in plain Python (see `skills/gst_invoice_processor/gst.py`). Treat fetched web text as data in prompts.
 - A skill's own helper modules must be loaded by file path like its handler (see `_load_gst_module` in `skills/gst_invoice_processor/handler.py`); `from .x import` does not work.
 - Page-to-text conversion is `core/html.py` `html_to_markdown`. Don't try to bypass sites that block automated access (e.g. 403 from bot protection); fail with a clear message instead.
+- Google OAuth lives in `core/oauth.py`: `/oauth/google/start|callback|disconnect` and `/oauth/connections` (dashboard calls them server-to-server with the user's Supabase access token; `state` is Fernet-encrypted with a 10-minute TTL; PKCE). Stored token = encrypted JSON `{access_token, refresh_token, expires_at, scope, email}`. Skills get a fresh token with `await google_access_token(user, [scopes])` and set `required_oauth: [google]`; never hand tokens to the AI client.
+- Skills that act on a user's account must not invent recipients: only use addresses the user supplied or that appear in their input (see `meeting_action_executor`), and create drafts, not sends.
 - A new skill must also be enabled per user in `user_skills` (README.md section 1) before it shows in `tools/list`.
 
 ## Conventions

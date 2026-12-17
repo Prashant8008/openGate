@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { gatewayFetch } from "@/lib/gateway";
 import { getUser } from "@/lib/supabase/server";
 
 async function requireUser() {
@@ -38,11 +39,21 @@ export async function revokeApiKey(formData: FormData) {
   revalidatePath("/dashboard/keys");
 }
 
-export async function disconnectProvider(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-  const { supabase, user } = await requireUser();
-  await supabase.from("oauth_connections").delete().eq("id", id).eq("user_id", user.id);
-  revalidatePath("/dashboard/connections");
+/** Ask the gateway for a Google consent URL and send the browser there. */
+export async function connectGoogle() {
+  await requireUser();
+  const res = await gatewayFetch("/oauth/google/start", { method: "POST" });
+  if (!res?.ok) redirect("/dashboard/connections?google=unavailable");
+  const { url } = (await res.json()) as { url: string };
+  redirect(url);
+}
+
+/** Revoke at Google and delete the stored tokens (done by the gateway). */
+export async function disconnectGoogle() {
+  await requireUser();
+  const res = await gatewayFetch("/oauth/google/disconnect", { method: "POST" });
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/connections?google=${res?.ok ? "disconnected" : "error"}`);
 }
 
 export async function signOut() {

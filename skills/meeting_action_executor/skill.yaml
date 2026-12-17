@@ -1,0 +1,12 @@
+slug: meeting_action_executor
+name: Meeting Action Executor
+category: productivity
+description: >-
+  Turns a meeting transcript or notes into action: extracts the summary,
+  decisions, action items with owners and due dates, and follow-up meetings;
+  creates those meetings in your Google Calendar and saves a recap email to
+  attendees as a Gmail draft. Nothing is emailed until you send it yourself.
+credit_cost: 5
+required_oauth: [google]
+timeout_seconds: 90
+icon: calendar-check

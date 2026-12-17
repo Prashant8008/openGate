@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     # Tried once if the main model stays busy (503/429). Empty disables it.
     gemini_fallback_model: str = "gemini-3.1-flash-lite"
 
+    # Google OAuth client (Google Cloud Console -> Credentials -> OAuth client ID, Web app).
+    # Its authorized redirect URI must be <PUBLIC_BASE_URL>/oauth/google/callback.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    # Public URL of this gateway, and of the dashboard (where OAuth returns the user).
+    public_base_url: str = "http://localhost:8080"
+    dashboard_url: str = "http://localhost:3000"
+
     port: int = 8080
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 

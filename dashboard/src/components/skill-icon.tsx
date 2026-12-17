@@ -1,4 +1,4 @@
-import { BookOpen, CirclePlay, FileText, Globe, Puzzle, Receipt, Table, Target, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarCheck, CirclePlay, FileText, Globe, Puzzle, Receipt, Table, Target, type LucideIcon } from "lucide-react";
 
 // Icon names used in skill.yaml (`icon:`). Unknown names fall back to a puzzle piece.
 const ICONS: Record<string, LucideIcon> = {
@@ -9,6 +9,7 @@ const ICONS: Record<string, LucideIcon> = {
   table: Table,
   receipt: Receipt,
   target: Target,
+  "calendar-check": CalendarCheck,
   puzzle: Puzzle,
 };
 
@@ -17,6 +18,7 @@ const TINTS: Record<string, string> = {
   utilities: "bg-amber-50 text-amber-700 ring-amber-200",
   finance: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   sales: "bg-rose-50 text-rose-700 ring-rose-200",
+  productivity: "bg-indigo-50 text-indigo-700 ring-indigo-200",
 };
 
 export function SkillIcon({ icon, category, size = "md" }: { icon: string; category: string; size?: "sm" | "md" }) {

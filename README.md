@@ -24,7 +24,8 @@ enabled, and charges credits per tool call.
 | `wikipedia` | `wikipedia_search`, `wikipedia_article` | 1 |
 | `data_tools` | `csv_to_json`, `json_to_csv`, `json_query` | 0 (free, still logged) |
 | `gst_invoice_processor` | `process_gst_invoice` (AI reads PDF/image; Python checks GSTIN checksum, tax type, totals) | 3 |
-| `lead_research_outreach` | `research_and_draft_outreach` (website research + cold email + WhatsApp drafts) | 4 |
+| `lead_research_outreach` | `research_and_draft_outreach` (website research + fit rating + cold email + WhatsApp drafts) | 4 |
+| `meeting_action_executor` | `execute_meeting_followups` (transcript → action items, Calendar events, Gmail draft; needs Google connected) | 5 |
 
 The last two need `GEMINI_API_KEY` in `.env` (use a paid-tier key in production; free-tier
 prompts may be used by Google). Without it they fail cleanly and charge nothing.
@@ -90,6 +91,19 @@ Each successful `fetch_clean_markdown` call costs 1 credit and adds an `executio
 
 To use it from an MCP client (Claude, Cursor, Inspector), add a remote server with URL
 `http://localhost:8080/mcp` and header `Authorization: Bearer sk_live_...`.
+
+## Connect Google (OAuth)
+
+1. Google Cloud Console: enable **Gmail API** and **Google Calendar API**; OAuth consent screen
+   (External, Testing, add yourself as a test user); Credentials → OAuth client ID → Web application
+   with redirect URI `<PUBLIC_BASE_URL>/oauth/google/callback` (locally `http://localhost:8080/oauth/google/callback`).
+2. Put `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env` (plus `PUBLIC_BASE_URL`, `DASHBOARD_URL` when deployed).
+3. Dashboard → Connections → Connect Google. Tokens are stored Fernet-encrypted in
+   `oauth_connections` and refreshed automatically; Disconnect revokes them at Google.
+
+Scopes: `openid email`, `calendar.events`, `gmail.compose` (drafts). Before public launch Google
+requires app verification (Gmail compose is a restricted scope); in Testing mode up to 100 listed
+test users can connect.
 
 ## 4. Deploy to Cloud Run
 
