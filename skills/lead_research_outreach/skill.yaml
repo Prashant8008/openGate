@@ -1,0 +1,12 @@
+slug: lead_research_outreach
+name: Lead Research & Outreach
+category: sales
+description: >-
+  Researches a B2B prospect from its website (homepage plus about, services and
+  product pages) and returns a short company brief, likely pain points, who to
+  contact, and ready-to-send drafts: a personalized cold email and a short
+  WhatsApp intro. Drafts only; nothing is sent.
+credit_cost: 4
+required_oauth: []
+timeout_seconds: 75
+icon: target

@@ -54,6 +54,9 @@ Other details that span files:
 - Handlers raise `mcp.server.mcpserver.exceptions.ToolError` for user-facing errors and must charge credits themselves on success. Use `core/skillkit.py` (`SkillInfo.from_handler(__file__)`, `require_user`, `charge`) instead of repeating that code; `skills/pdf_reader/handler.py` is a compact example.
 - Any skill that downloads a user-supplied URL must use `core/http.py` `safe_fetch` (SSRF guard: public IPs only, re-checked on every redirect hop, size cap). Skills that only call one fixed host (Wikipedia, YouTube) validate their inputs so the host can't change.
 - Blocking libraries (pypdf, youtube-transcript-api) run via `anyio.to_thread.run_sync(..., abandon_on_cancel=True)` so the gateway's timeout still returns on time.
+- AI-powered skills call Gemini only through `core/llm.py` `generate_structured(PydanticModel, contents)` (async, schema-validated, errors become `ToolError`). Let the model extract; do checks and arithmetic in plain Python (see `skills/gst_invoice_processor/gst.py`). Treat fetched web text as data in prompts.
+- A skill's own helper modules must be loaded by file path like its handler (see `_load_gst_module` in `skills/gst_invoice_processor/handler.py`); `from .x import` does not work.
+- Page-to-text conversion is `core/html.py` `html_to_markdown`. Don't try to bypass sites that block automated access (e.g. 403 from bot protection); fail with a clear message instead.
 - A new skill must also be enabled per user in `user_skills` (README.md section 1) before it shows in `tools/list`.
 
 ## Conventions

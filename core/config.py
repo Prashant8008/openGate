@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     # Fernet key used to decrypt rows in oauth_connections.encrypted_token.
     encryption_key: str = ""
 
+    # Google Gemini, used by AI-powered skills (invoice extraction, lead research).
+    # Use a paid-tier key in production: free-tier prompts may be used by Google.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+
     port: int = 8080
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 

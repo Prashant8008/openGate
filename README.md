@@ -23,6 +23,11 @@ enabled, and charges credits per tool call.
 | `youtube_transcript` | `get_youtube_transcript` | 1 |
 | `wikipedia` | `wikipedia_search`, `wikipedia_article` | 1 |
 | `data_tools` | `csv_to_json`, `json_to_csv`, `json_query` | 0 (free, still logged) |
+| `gst_invoice_processor` | `process_gst_invoice` (AI reads PDF/image; Python checks GSTIN checksum, tax type, totals) | 3 |
+| `lead_research_outreach` | `research_and_draft_outreach` (website research + cold email + WhatsApp drafts) | 4 |
+
+The last two need `GEMINI_API_KEY` in `.env` (use a paid-tier key in production; free-tier
+prompts may be used by Google). Without it they fail cleanly and charge nothing.
 
 Failed calls are never charged. `youtube_transcript` works from home/office IPs; YouTube
 blocks many cloud IPs, so on Cloud Run it may need a proxy.

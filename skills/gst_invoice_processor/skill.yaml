@@ -1,0 +1,12 @@
+slug: gst_invoice_processor
+name: GST & B2B Invoice Processor
+category: finance
+description: >-
+  Reads a PDF or image invoice from a URL and returns clean, structured data:
+  vendor and buyer, GSTINs, invoice number and date, HSN/SAC line items and the
+  CGST/SGST/IGST split. Then checks it: GSTIN checksums, intra- vs inter-state
+  tax type, and that line items and taxes add up. Ready for Tally, Zoho or Sheets.
+credit_cost: 3
+required_oauth: []
+timeout_seconds: 60
+icon: receipt
