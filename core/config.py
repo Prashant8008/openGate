@@ -37,7 +37,9 @@ class Settings(BaseSettings):
     # Google Gemini, used by AI-powered skills (invoice extraction, lead research).
     # Use a paid-tier key in production: free-tier prompts may be used by Google.
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Tried once if the main model stays busy (503/429). Empty disables it.
+    gemini_fallback_model: str = "gemini-3.1-flash-lite"
 
     port: int = 8080
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"

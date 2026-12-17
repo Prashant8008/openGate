@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import re
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urljoin, urlsplit
 
 from mcp.server.mcpserver.exceptions import ToolError
@@ -47,13 +47,15 @@ class Draft(BaseModel):
 
 class OutreachResult(BaseModel):
     company_name: str
+    fit: Literal["strong", "moderate", "weak"] = Field(description="How well the sender's offer fits this prospect")
+    fit_reason: str = Field(description="One sentence: why, based on the site (market, customers, size, geography)")
     what_they_do: str = Field(description="2-3 sentences, plain language")
     industry: str
     target_customers: str
     location: str | None = None
     size_signals: str | None = Field(None, description="Team size, offices, scale hints if stated")
     likely_pain_points: list[str] = Field(description="3-5 pain points relevant to the sender's offer")
-    how_offer_helps: str
+    how_offer_helps: str = Field(description="1-2 sentences, written about the prospect: how the sender's offer could help them")
     decision_maker_roles: list[str] = Field(description="Job titles to target, most relevant first")
     personalization_hooks: list[Hook]
     email: Draft
@@ -74,8 +76,13 @@ Rules:
 - Use only facts found in the website text. Never invent client names, numbers, awards, people or events.
 - If something is not on the site, say "not stated" or leave it null.
 - Pain points are informed hypotheses linked to what the site shows; phrase them as such.
+- Rate the fit honestly (strong / moderate / weak) considering the offer's target market, the prospect's
+  customers, size and geography. A weak fit is a useful answer; do not oversell it.
+- how_offer_helps describes the benefit to the prospect, in the third person (e.g. "It could let them...").
 - Email: subject under 8 words; body under 120 words; open with a specific hook from the site;
   one clear, low-friction call to action; no fake familiarity, no hype, no false claims about the sender.
+  Greet "Hi there" unless the site clearly names the person best placed to receive it; never mention
+  other employees by name.
   Sign off with the sender's name if given, otherwise "[Your name]".
 - WhatsApp: under 60 words, friendly, identifies the sender, one question, easy to ignore politely.
 - Set insufficient_information=true if the site text is too thin to research honestly.
@@ -119,7 +126,8 @@ async def _fetch_page(url: str) -> tuple[str, str, str] | None:
 
 
 def _render(result: OutreachResult, sources: list[str]) -> str:
-    out = [f"# {result.company_name}: lead brief"]
+    badge = {"strong": "🟢 Strong fit", "moderate": "🟡 Moderate fit", "weak": "🔴 Weak fit"}[result.fit]
+    out = [f"# {result.company_name}: lead brief", "", f"**{badge}:** {result.fit_reason}"]
     if result.insufficient_information:
         out.append("> ⚠️ The website has little real content, so this brief is thin. Verify before sending.")
     out += [
