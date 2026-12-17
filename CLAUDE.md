@@ -59,4 +59,6 @@ Other details that span files:
 ## Conventions
 
 - `.gitattributes` forces LF line endings (`* text=auto eol=lf`) for Linux container builds; keep shell/Docker files LF even when editing on Windows.
-- The roadmap (dashboard, OAuth vault UI, sandboxed heavy skills, async jobs, payments) is not in this repo yet; this repo is the gateway only.
+- `dashboard/` is the Next.js 16 user dashboard (see `dashboard/README.md`; read `dashboard/AGENTS.md` before editing: Next 16 APIs differ, e.g. `proxy.ts` instead of middleware, async `cookies()`/`params`). It talks to Supabase with the publishable key under RLS and reads skill cards from the gateway's `GET /skills` (manifest + `icon` + `tool_details`). It is excluded from the gateway Docker image.
+- Not built yet: OAuth connect flow, payments, sandboxed heavy skills, async jobs.
+- `.claude/launch.json` starts both servers (`gateway` on 8080, `dashboard` on 3000).

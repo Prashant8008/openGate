@@ -7,3 +7,4 @@ description: >-
 credit_cost: 1
 required_oauth: []
 timeout_seconds: 20
+icon: book-open

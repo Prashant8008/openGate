@@ -217,7 +217,18 @@ async def health() -> dict[str, Any]:
 
 @app.get("/skills", tags=["skills"])
 async def list_skills() -> dict[str, Any]:
-    return {"skills": mcp.registry.manifests()}
+    skills = mcp.registry.manifests()
+    for skill in skills:
+        details = []
+        for name in skill["tools"]:
+            tool = mcp._tool_manager.get_tool(name)
+            details.append({
+                "name": name,
+                "description": (tool.description or "") if tool else "",
+                "parameters": sorted((tool.parameters or {}).get("properties", {})) if tool else [],
+            })
+        skill["tool_details"] = details
+    return {"skills": skills}
 
 
 # Attach the MCP route itself (not a Mount) so the endpoint is exactly /mcp

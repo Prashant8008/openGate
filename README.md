@@ -1,4 +1,8 @@
-# openGate gateway
+# openGate
+
+This repo holds the **gateway** (this folder, Python) and the **dashboard** (`dashboard/`, Next.js; see `dashboard/README.md`).
+
+## Gateway
 
 Multi-tenant remote MCP gateway: one MCP URL + one API key per user. The gateway
 authenticates the key against Supabase, shows each user only the skills they

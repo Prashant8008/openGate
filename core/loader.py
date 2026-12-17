@@ -39,6 +39,7 @@ class SkillManifest(BaseModel):
     credit_cost: int = Field(ge=0, le=10_000)
     required_oauth: list[str] = Field(default_factory=list)
     timeout_seconds: float = Field(default=30, gt=0, le=900)
+    icon: str = Field(default="puzzle", pattern=r"^[a-z0-9-]{1,40}$")  # icon name shown on the dashboard card
 
 
 @dataclass

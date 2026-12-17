@@ -7,3 +7,4 @@ description: >-
 credit_cost: 0
 required_oauth: []
 timeout_seconds: 10
+icon: table
