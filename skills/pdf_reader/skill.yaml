@@ -1,0 +1,10 @@
+slug: pdf_reader
+name: PDF Reader
+category: research
+description: >-
+  Downloads a public PDF (http/https) and returns its text page by page, so
+  reports, papers and manuals can be read and summarized. Scanned PDFs without
+  a text layer return no text.
+credit_cost: 2
+required_oauth: []
+timeout_seconds: 60

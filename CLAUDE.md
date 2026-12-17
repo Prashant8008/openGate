@@ -51,7 +51,10 @@ Other details that span files:
 - `skill.yaml` is validated by `SkillManifest` (`slug`, `name`, `category`, `description`, `credit_cost`, `required_oauth`, `timeout_seconds`). The folder name must equal `slug` (`^[a-z][a-z0-9_]{1,63}$`).
 - `handler.py` must define `register_tools(mcp, get_current_user, deduct_credits)`. The `mcp` passed in is a `SkillRegistrar` proxy that records which tool names a skill registers; that mapping is how the gateway knows which skill owns a tool. Tool names must be globally unique across skills, and a skill must register at least one tool.
 - Handlers are imported by file path as `opengate_skills.<slug>.handler`, so use absolute imports only. A skill that fails to load is logged and skipped (see `registry.errors`), never crashing the gateway.
-- Handlers raise `mcp.server.mcpserver.exceptions.ToolError` for user-facing errors and must charge credits themselves on success. `skills/web_summarizer/handler.py` is the reference implementation, including the SSRF guard (public IPs only, re-checked on every redirect hop) that any skill fetching user-supplied URLs should follow.
+- Handlers raise `mcp.server.mcpserver.exceptions.ToolError` for user-facing errors and must charge credits themselves on success. Use `core/skillkit.py` (`SkillInfo.from_handler(__file__)`, `require_user`, `charge`) instead of repeating that code; `skills/pdf_reader/handler.py` is a compact example.
+- Any skill that downloads a user-supplied URL must use `core/http.py` `safe_fetch` (SSRF guard: public IPs only, re-checked on every redirect hop, size cap). Skills that only call one fixed host (Wikipedia, YouTube) validate their inputs so the host can't change.
+- Blocking libraries (pypdf, youtube-transcript-api) run via `anyio.to_thread.run_sync(..., abandon_on_cancel=True)` so the gateway's timeout still returns on time.
+- A new skill must also be enabled per user in `user_skills` (README.md section 1) before it shows in `tools/list`.
 
 ## Conventions
 

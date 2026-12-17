@@ -10,6 +10,19 @@ enabled, and charges credits per tool call.
 | `GET /health` | Cloud Run health check |
 | `GET /skills` | Loaded `skill.yaml` manifests (for the dashboard) |
 
+## Skills
+
+| Skill (slug) | Tools | Credits per call |
+|---|---|---|
+| `web_summarizer` | `fetch_clean_markdown` | 1 |
+| `pdf_reader` | `read_pdf` (text page by page, 50 pages per call) | 2 |
+| `youtube_transcript` | `get_youtube_transcript` | 1 |
+| `wikipedia` | `wikipedia_search`, `wikipedia_article` | 1 |
+| `data_tools` | `csv_to_json`, `json_to_csv`, `json_query` | 0 (free, still logged) |
+
+Failed calls are never charged. `youtube_transcript` works from home/office IPs; YouTube
+blocks many cloud IPs, so on Cloud Run it may need a proxy.
+
 Responses: `401` missing/unknown key, `403` revoked key, `402` no credits, `503` database unreachable.
 
 > Uses `mcp` SDK 2.x, where `FastMCP` is now called `MCPServer` (same API: `@mcp.tool()`,
@@ -28,9 +41,11 @@ Create a test user in **Authentication → Users → Add user** (a profile with 
 created automatically), then in the SQL editor:
 
 ```sql
--- enable the sample skill and mint an API key (copy the returned sk_live_... now; only its hash is stored)
+-- enable all skills and mint an API key (copy the returned sk_live_... now; only its hash is stored)
 insert into public.user_skills (user_id, skill_slug)
-select id, 'web_summarizer' from public.profiles where email = 'you@example.com'
+select p.id, s.slug from public.profiles p
+cross join (values ('web_summarizer'), ('pdf_reader'), ('youtube_transcript'), ('wikipedia'), ('data_tools')) as s(slug)
+where p.email = 'you@example.com'
 on conflict do nothing;
 
 select public.create_api_key(id) from public.profiles where email = 'you@example.com';
@@ -82,3 +97,8 @@ Create `skills/<slug>/skill.yaml` (`slug`, `name`, `category`, `description`, `c
 `register_tools(mcp, get_current_user, deduct_credits)`. The folder name must equal the slug.
 The gateway enforces enablement, required OAuth connections, minimum balance and the timeout;
 the handler charges credits with `await deduct_credits(user.user_id, cost, slug)` on success.
+
+Helpers in `core/`: `core.skillkit.SkillInfo` reads the manifest, checks the skill is enabled
+(`SKILL.require_user(get_current_user)`) and charges after success (`await SKILL.charge(deduct_credits, user)`).
+Any skill that downloads a user-supplied URL must use `core.http.safe_fetch` (public IPs only,
+every redirect re-checked, size-capped). See `skills/pdf_reader/handler.py` for a short example.

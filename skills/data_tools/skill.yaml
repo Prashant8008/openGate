@@ -1,0 +1,9 @@
+slug: data_tools
+name: Data Tools
+category: utilities
+description: >-
+  Converts between CSV and JSON and pulls values out of JSON with simple paths
+  like items[0].name or items[*].price. Runs entirely on the gateway; free.
+credit_cost: 0
+required_oauth: []
+timeout_seconds: 10

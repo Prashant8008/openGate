@@ -1,0 +1,9 @@
+slug: wikipedia
+name: Wikipedia
+category: research
+description: >-
+  Searches Wikipedia in any language and reads articles as plain text (just the
+  introduction, or the whole article). Good for quick, citable background facts.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 20

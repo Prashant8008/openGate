@@ -1,0 +1,10 @@
+slug: youtube_transcript
+name: YouTube Transcript
+category: research
+description: >-
+  Returns the transcript (captions) of a YouTube video from its URL or ID, in
+  the requested language when available, with optional timestamps. Useful for
+  summarizing or quoting videos.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 45

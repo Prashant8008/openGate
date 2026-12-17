@@ -7,3 +7,5 @@ httpx>=0.28,<1
 redis>=5.0,<9
 pydantic-settings>=2.6,<3
 cryptography>=44
+pypdf>=5,<7
+youtube-transcript-api>=1.2,<2

@@ -1,109 +1,30 @@
 """web_summarizer: fetch a public web page and return clean, readable Markdown.
 
-Safety: only http(s) URLs whose host resolves to public IP addresses are
-fetched (every redirect hop is re-checked), which blocks requests to the cloud
-metadata server, localhost and private networks. Bodies are capped in size.
-Credits are charged only after the page was fetched and converted.
+Safety: downloads go through ``core.http.safe_fetch`` (public IPs only, every
+redirect hop re-checked, size-capped). Credits are charged only after the page
+was fetched and converted.
 """
 
 from __future__ import annotations
 
-import asyncio
-import ipaddress
 import re
-import socket
 from collections.abc import Awaitable, Callable
 from html import unescape
 from html.parser import HTMLParser
-from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin
 
-import httpx
-import yaml
 from mcp.server.mcpserver.exceptions import ToolError
 
-_MANIFEST = yaml.safe_load((Path(__file__).parent / "skill.yaml").read_text(encoding="utf-8"))
-SLUG: str = _MANIFEST["slug"]
-CREDIT_COST: int = int(_MANIFEST["credit_cost"])
+from core.http import normalize_url, safe_fetch
+from core.skillkit import SkillInfo
+
+SKILL = SkillInfo.from_handler(__file__)
 
 MAX_DOWNLOAD_BYTES = 3 * 1024 * 1024
 MAX_OUTPUT_CHARS = 40_000
-MAX_REDIRECTS = 5
-REQUEST_TIMEOUT = httpx.Timeout(15.0, connect=5.0)
-USER_AGENT = "openGate-WebSummarizer/1.0 (+https://github.com/opengate)"
+USER_AGENT = "openGate-WebSummarizer/1.0 (+https://github.com/Prashant8008/openGate)"
 ALLOWED_CONTENT_TYPES = ("text/html", "application/xhtml+xml", "text/plain")
-
-
-# --------------------------------------------------------------------------- URL safety
-async def _assert_public_host(url: str) -> None:
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https"):
-        raise ToolError("Only http:// and https:// URLs are supported.")
-    host = parts.hostname
-    if not host:
-        raise ToolError("The URL has no host name.")
-    port = parts.port or (443 if parts.scheme == "https" else 80)
-
-    try:
-        literal = ipaddress.ip_address(host)
-        addresses = {literal}
-    except ValueError:
-        loop = asyncio.get_running_loop()
-        try:
-            infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-        except socket.gaierror as exc:
-            raise ToolError(f"Could not resolve host '{host}'.") from exc
-        addresses = {ipaddress.ip_address(info[4][0].split("%", 1)[0]) for info in infos}
-
-    for address in addresses:
-        if not address.is_global or address.is_multicast:
-            raise ToolError("That URL points to a private or reserved network address and cannot be fetched.")
-
-
-async def _fetch(url: str) -> tuple[str, str, str]:
-    """Return (final_url, content_type, decoded_body)."""
-    async with httpx.AsyncClient(
-        follow_redirects=False,
-        timeout=REQUEST_TIMEOUT,
-        headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml,text/plain;q=0.8"},
-    ) as client:
-        current = url
-        for _ in range(MAX_REDIRECTS + 1):
-            await _assert_public_host(current)
-            try:
-                async with client.stream("GET", current) as response:
-                    if response.is_redirect:
-                        location = response.headers.get("location")
-                        if not location:
-                            raise ToolError("The site sent a redirect without a location.")
-                        current = urljoin(current, location)
-                        continue
-                    if response.status_code >= 400:
-                        raise ToolError(f"The site answered HTTP {response.status_code}.")
-
-                    content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-                    if content_type and not content_type.startswith(ALLOWED_CONTENT_TYPES):
-                        raise ToolError(f"Unsupported content type '{content_type}'; expected an HTML page.")
-
-                    chunks: list[bytes] = []
-                    size = 0
-                    async for chunk in response.aiter_bytes():
-                        size += len(chunk)
-                        if size > MAX_DOWNLOAD_BYTES:
-                            raise ToolError("The page is larger than 3 MB and was not processed.")
-                        chunks.append(chunk)
-                    encoding = response.charset_encoding or "utf-8"
-                    try:
-                        body = b"".join(chunks).decode(encoding, errors="replace")
-                    except LookupError:
-                        body = b"".join(chunks).decode("utf-8", errors="replace")
-                    return str(response.url), content_type or "text/html", body
-            except httpx.TimeoutException as exc:
-                raise ToolError("The site took too long to respond.") from exc
-            except httpx.HTTPError as exc:
-                raise ToolError(f"Could not fetch the page: {exc.__class__.__name__}.") from exc
-        raise ToolError(f"Too many redirects (more than {MAX_REDIRECTS}).")
 
 
 # --------------------------------------------------------------------------- HTML -> Markdown
@@ -294,23 +215,24 @@ def register_tools(
         name="fetch_clean_markdown",
         description=(
             "Fetch a public web page (http/https) and return its main readable content as clean "
-            f"Markdown with headings, lists and links. Costs {CREDIT_COST} credit per successful call."
+            f"Markdown with headings, lists and links. {SKILL.cost_text}"
         ),
     )
     async def fetch_clean_markdown(url: str) -> str:
-        user = get_current_user()
-        if not user.has_skill(SLUG):
-            raise ToolError(f"The '{SLUG}' skill is not enabled for your account.")
+        user = SKILL.require_user(get_current_user)
 
-        url = url.strip()
-        if "://" not in url:
-            url = "https://" + url
-
-        final_url, content_type, body = await _fetch(url)
-        if content_type == "text/plain":
+        page = await safe_fetch(
+            normalize_url(url),
+            allowed_content_types=ALLOWED_CONTENT_TYPES,
+            max_bytes=MAX_DOWNLOAD_BYTES,
+            accept="text/html,application/xhtml+xml,text/plain;q=0.8",
+            user_agent=USER_AGENT,
+        )
+        body = page.text()
+        if page.content_type == "text/plain":
             title, markdown = "", _plain_text_to_markdown(body)
         else:
-            title, markdown = html_to_markdown(body, final_url)
+            title, markdown = html_to_markdown(body, page.url)
         if not markdown:
             raise ToolError("The page has no readable text content.")
 
@@ -318,14 +240,7 @@ def register_tools(
         if truncated:
             markdown = markdown[:MAX_OUTPUT_CHARS].rsplit("\n", 1)[0]
 
-        try:
-            remaining = await deduct_credits(user.user_id, CREDIT_COST, SLUG)
-        except Exception as exc:
-            raise ToolError(getattr(exc, "message", None) or "Could not charge credits for this call.") from exc
-
+        footer = await SKILL.charge(deduct_credits, user)
         header = f"# {title}\n\n" if title else ""
-        footer = "\n\n_[Content truncated]_" if truncated else ""
-        return (
-            f"{header}Source: {final_url}\n\n{markdown}{footer}\n\n"
-            f"---\n_{CREDIT_COST} credit used, {remaining} remaining._"
-        )
+        note = "\n\n_[Content truncated]_" if truncated else ""
+        return f"{header}Source: {page.url}\n\n{markdown}{note}{footer}"
