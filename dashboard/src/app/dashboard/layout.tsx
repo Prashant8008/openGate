@@ -3,13 +3,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { SidebarNav } from "@/components/sidebar-nav";
+import { isAdmin } from "@/lib/admin";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const { supabase, user } = await getUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("credits, plan_tier").eq("id", user.id).single();
+  const [{ data: profile }, admin] = await Promise.all([
+    supabase.from("profiles").select("credits, plan_tier").eq("id", user.id).single(),
+    isAdmin(),
+  ]);
 
   return (
     <div className="min-h-screen md:flex">
@@ -18,7 +22,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           <Link href="/dashboard"><Logo /></Link>
         </div>
         <div className="px-3 pb-3 md:flex-1">
-          <SidebarNav />
+          <SidebarNav isAdmin={admin} />
         </div>
         <div className="hidden border-t border-zinc-200 p-4 md:block">
           <p className="truncate text-sm font-medium text-zinc-900" title={user.email}>{user.email}</p>

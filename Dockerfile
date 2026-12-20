@@ -1,4 +1,4 @@
-# Production image for GCP Cloud Run
+# Production image (GCP Cloud Run, Render, Railway, Fly). Listens on $PORT (default 8080).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -24,6 +24,7 @@ USER appuser
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -fsS http://127.0.0.1:8080/health || exit 1
+    CMD curl -fsS http://127.0.0.1:${PORT:-8080}/health || exit 1
 
-CMD ["uvicorn", "gateway:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers", "--forwarded-allow-ips", "*", "--timeout-keep-alive", "75"]
+# Shell form so $PORT (set by the host) is expanded; exec keeps uvicorn as PID 1 for clean shutdowns.
+CMD exec uvicorn gateway:app --host 0.0.0.0 --port "${PORT:-8080}" --proxy-headers --forwarded-allow-ips "*" --timeout-keep-alive 75

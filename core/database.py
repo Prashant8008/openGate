@@ -322,6 +322,37 @@ class Database:
         except Exception:
             logger.exception("Could not write execution log for user %s", user_id)
 
+    # ------------------------------------------------------------------ admin data
+    async def fetch_skill_settings(self) -> list[dict[str, Any]] | None:
+        """Admin catalog overrides (skill_settings). None if unavailable."""
+        if self._client is None:
+            return []
+        try:
+            response = await self._client.table("skill_settings").select("*").execute()
+        except Exception as exc:
+            logger.warning("Could not load skill_settings (run schema.sql?): %s", exc)
+            return None
+        return list(response.data or [])
+
+    async def is_admin(self, user_id: str) -> bool:
+        client = self._require_client()
+        try:
+            response = await client.table("profiles").select("is_admin").eq("id", user_id).limit(1).execute()
+        except Exception as exc:
+            logger.warning("Admin check failed (run schema.sql?): %s", exc)
+            return False
+        rows = response.data or []
+        return bool(rows and rows[0].get("is_admin"))
+
+    async def log_request(self, row: dict[str, Any]) -> None:
+        """Record one /mcp request for the admin traffic charts. Never raises."""
+        if self._client is None:
+            return
+        try:
+            await self._client.table("request_logs").insert(row).execute()
+        except Exception as exc:
+            logger.warning("Could not write request log: %s", exc)
+
 
 db = Database()
 

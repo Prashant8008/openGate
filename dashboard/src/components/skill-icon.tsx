@@ -31,3 +31,5 @@ export function SkillIcon({ icon, category, size = "md" }: { icon: string; categ
     </span>
   );
 }
+
+export const ICON_NAMES = Object.keys(ICONS);

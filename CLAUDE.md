@@ -65,5 +65,7 @@ Other details that span files:
 
 - `.gitattributes` forces LF line endings (`* text=auto eol=lf`) for Linux container builds; keep shell/Docker files LF even when editing on Windows.
 - `dashboard/` is the Next.js 16 user dashboard (see `dashboard/README.md`; read `dashboard/AGENTS.md` before editing: Next 16 APIs differ, e.g. `proxy.ts` instead of middleware, async `cookies()`/`params`). It talks to Supabase with the publishable key under RLS and reads skill cards from the gateway's `GET /skills` (manifest + `icon` + `tool_details`). It is excluded from the gateway Docker image.
-- Not built yet: OAuth connect flow, payments, sandboxed heavy skills, async jobs.
+- Admin panel: `dashboard/src/app/dashboard/admin/` (overview, users, skills catalog), shown only when `profiles.is_admin`. It reads through RLS admin policies and the `admin_stats` / `admin_users` / `admin_adjust_credits` RPCs (each checks `is_admin()`), never the service key. The gateway writes one `request_logs` row per `/mcp` request (middleware peeks the JSON-RPC body; `TenantMCPServer.call_tool` adds tool/skill/outcome via `note_request`). Admin catalog edits live in `skill_settings` and are applied by `core/catalog.py` over `skill.yaml` (`LoadedSkill.base_manifest` is the yaml, `manifest` the effective one; `SkillInfo.credit_cost` follows overrides). Gateway admin endpoints `/admin/catalog` and `/admin/catalog/refresh` take the dashboard user's Supabase token and check `is_admin`.
+- Test hosting: `render.yaml` (gateway on Render, Docker, honours `$PORT`) + dashboard on Vercel with root directory `dashboard`. See README section 4.
+- Not built yet: payments, sandboxed heavy skills, async jobs.
 - `.claude/launch.json` starts both servers (`gateway` on 8080, `dashboard` on 3000).

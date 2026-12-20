@@ -77,3 +77,24 @@ def update_current_user_credits(credits: int) -> None:
     user = _current_user.get()
     if user is not None:
         _current_user.set(user.with_credits(credits))
+
+
+# Facts about the current /mcp request, filled in by the gateway while it runs
+# (tool name, owning skill, outcome) and written to request_logs at the end.
+# The middleware sets a fresh dict; tasks share it because they copy the
+# context (the variable), not the dict.
+_request_info: ContextVar[dict[str, Any] | None] = ContextVar("opengate_request_info", default=None)
+
+
+def set_request_info(info: dict[str, Any]) -> Token[dict[str, Any] | None]:
+    return _request_info.set(info)
+
+
+def reset_request_info(token: Token[dict[str, Any] | None]) -> None:
+    _request_info.reset(token)
+
+
+def note_request(**values: Any) -> None:
+    info = _request_info.get()
+    if info is not None:
+        info.update(values)

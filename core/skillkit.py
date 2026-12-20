@@ -18,23 +18,35 @@ from typing import Any
 import yaml
 from mcp.server.mcpserver.exceptions import ToolError
 
+from core.catalog import effective_credit_cost
+
+
+def cost_sentence(cost: int) -> str:
+    """The price line skills put in their tool descriptions."""
+    if cost == 0:
+        return "Free."
+    unit = "credit" if cost == 1 else "credits"
+    return f"Costs {cost} {unit} per successful call."
+
 
 @dataclass(frozen=True)
 class SkillInfo:
     slug: str
-    credit_cost: int
+    base_cost: int  # credit_cost from skill.yaml
 
     @classmethod
     def from_handler(cls, handler_file: str) -> SkillInfo:
         manifest = yaml.safe_load((Path(handler_file).parent / "skill.yaml").read_text(encoding="utf-8"))
-        return cls(slug=manifest["slug"], credit_cost=int(manifest["credit_cost"]))
+        return cls(slug=manifest["slug"], base_cost=int(manifest["credit_cost"]))
+
+    @property
+    def credit_cost(self) -> int:
+        """Current price: the admin panel can override the skill.yaml value."""
+        return effective_credit_cost(self.slug, self.base_cost)
 
     @property
     def cost_text(self) -> str:
-        if self.credit_cost == 0:
-            return "Free."
-        unit = "credit" if self.credit_cost == 1 else "credits"
-        return f"Costs {self.credit_cost} {unit} per successful call."
+        return cost_sentence(self.credit_cost)
 
     def require_user(self, get_current_user: Callable[[], Any]) -> Any:
         user = get_current_user()
@@ -48,9 +60,10 @@ class SkillInfo:
         user: Any,
     ) -> str:
         """Charge the call and return a Markdown footer with the new balance."""
+        cost = self.credit_cost
         try:
-            remaining = await deduct_credits(user.user_id, self.credit_cost, self.slug)
+            remaining = await deduct_credits(user.user_id, cost, self.slug)
         except Exception as exc:
             raise ToolError(getattr(exc, "message", None) or "Could not charge credits for this call.") from exc
-        unit = "credit" if self.credit_cost == 1 else "credits"
-        return f"\n\n---\n_{self.credit_cost} {unit} used, {remaining} remaining._"
+        unit = "credit" if cost == 1 else "credits"
+        return f"\n\n---\n_{cost} {unit} used, {remaining} remaining._"

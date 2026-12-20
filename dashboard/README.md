@@ -11,6 +11,7 @@ create and revoke API keys, and see credits and usage.
 | `/dashboard/usage` | Balance, 30-day stats, calls by skill, recent calls |
 | `/dashboard/connections` | Google / GitHub (coming soon) |
 | `/dashboard/billing` | Credit packs (placeholders until payments) |
+| `/dashboard/admin` | Admins only (`profiles.is_admin`): users, MCP traffic, skills catalog editor |
 
 Skill cards come from the gateway's `GET /skills` (each `skill.yaml`, including its
 `icon`), so a new skill folder appears here with no frontend change. Everything else is

@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CreditCard, KeyRound, LayoutGrid, Plug } from "lucide-react";
+import { Activity, CreditCard, KeyRound, LayoutGrid, Plug, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -12,11 +12,14 @@ const LINKS = [
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
 ];
 
-export function SidebarNav() {
+const ADMIN_LINK = { href: "/dashboard/admin", label: "Admin", icon: ShieldCheck };
+
+export function SidebarNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
+  const links = isAdmin ? [...LINKS, ADMIN_LINK] : LINKS;
   return (
     <nav className="flex gap-1 overflow-x-auto md:flex-col">
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, icon: Icon }) => {
         const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
         return (
           <Link

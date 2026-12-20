@@ -105,7 +105,40 @@ Scopes: `openid email`, `calendar.events`, `gmail.compose` (drafts). Before publ
 requires app verification (Gmail compose is a restricted scope); in Testing mode up to 100 listed
 test users can connect.
 
-## 4. Deploy to Cloud Run
+## Admin panel
+
+`/dashboard/admin` in the dashboard (visible only to admins):
+
+- **Overview**: total / new / active users, MCP requests per day (failed in red), sign-ups per day,
+  traffic by skill (calls, errors, latency, credits), requests by MCP method, latest failures.
+- **Users**: every account with last request, 30-day requests, keys, skills on and credits; add or
+  remove credits for testers.
+- **Skills catalog**: rename, re-describe, re-price, change icon/category or switch a skill off for
+  everyone (stored in `skill_settings`, applied by the gateway within 30 s, immediately after a save);
+  add new skills as "Coming soon" until their code is pushed.
+
+Make yourself an admin once (SQL editor), after running the latest `schema.sql`:
+
+```sql
+update public.profiles set is_admin = true where email = 'you@example.com';
+```
+
+Traffic comes from `request_logs`, one row per `/mcp` request written by the gateway. Admin data is
+read with the user's own session through RLS policies and `admin_*` RPCs that check `is_admin()`;
+the service key never reaches the browser.
+
+## 4. Deploy for testing: Render (gateway) + Vercel (dashboard)
+
+`render.yaml` deploys the gateway's Dockerfile on Render's free plan (it sleeps after ~15 minutes
+idle, so the first request then takes about a minute). The dashboard goes on Vercel with
+**Root Directory** `dashboard`. Gateway env vars: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`,
+`ENCRYPTION_KEY`, `GEMINI_API_KEY`, `PUBLIC_BASE_URL` (the Render URL), `DASHBOARD_URL` and
+`CORS_ALLOW_ORIGINS` (the Vercel URL). Dashboard env vars: `NEXT_PUBLIC_SUPABASE_URL`,
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `GATEWAY_URL` (Render URL) and `NEXT_PUBLIC_MCP_URL`
+(Render URL + `/mcp`). In Supabase → Authentication → URL Configuration set the Site URL to the
+Vercel URL and add `https://<vercel-app>/auth/callback` to the redirect URLs.
+
+## 5. Deploy to Cloud Run
 
 ```powershell
 gcloud run deploy opengate-gateway --source . --region asia-south1 --allow-unauthenticated --set-env-vars "SUPABASE_URL=...,SUPABASE_SERVICE_KEY=...,ENCRYPTION_KEY=..."

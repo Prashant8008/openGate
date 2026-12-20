@@ -1,11 +1,12 @@
 import { PageHeader } from "@/components/page-header";
+import { SkillIcon } from "@/components/skill-icon";
 import { getSkillCatalog } from "@/lib/skills";
 import { getUser } from "@/lib/supabase/server";
 import { SkillGrid } from "./skill-grid";
 
 export default async function SkillsPage() {
   const { supabase, user } = await getUser();
-  const [{ skills, error }, { data: rows }, { data: connections }] = await Promise.all([
+  const [{ skills, comingSoon, error }, { data: rows }, { data: connections }] = await Promise.all([
     getSkillCatalog(),
     supabase.from("user_skills").select("skill_slug, is_enabled").eq("user_id", user!.id),
     supabase.from("oauth_connections").select("provider").eq("user_id", user!.id),
@@ -24,6 +25,25 @@ export default async function SkillsPage() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{error}</div>
       ) : (
         <SkillGrid skills={skills} initialEnabled={enabled} connectedProviders={connected} />
+      )}
+      {comingSoon.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-sm font-semibold text-zinc-900">Coming soon</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {comingSoon.map((s) => (
+              <div key={s.slug} className="rounded-2xl border border-dashed border-zinc-300 bg-white/60 p-5">
+                <div className="flex items-center gap-3">
+                  <SkillIcon icon={s.icon} category={s.category} />
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900">{s.name}</p>
+                    <p className="text-xs capitalize text-zinc-500">{s.category}</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-zinc-600">{s.description}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </>
   );

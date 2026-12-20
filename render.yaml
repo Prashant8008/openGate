@@ -1,0 +1,32 @@
+# Render Blueprint for the openGate gateway (FastAPI + MCP).
+# Render dashboard -> New -> Blueprint -> pick this repo. It asks for every
+# value marked `sync: false`. The dashboard (Next.js) is deployed on Vercel.
+services:
+  - type: web
+    name: opengate-gateway
+    runtime: docker
+    plan: free            # sleeps after ~15 min idle; first request then takes ~1 min
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true      # every push to main redeploys (new skills go live this way)
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # https://<this service>.onrender.com and https://<your app>.vercel.app
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: DASHBOARD_URL
+        sync: false
+      - key: CORS_ALLOW_ORIGINS
+        sync: false
+      # Add GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET later in the Environment tab
+      # if you want "Connect Google" (meeting_action_executor).
+      - key: LOG_LEVEL
+        value: INFO

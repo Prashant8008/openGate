@@ -47,6 +47,15 @@ class LoadedSkill:
     manifest: SkillManifest
     path: Path
     tool_names: list[str] = field(default_factory=list)
+    # The manifest exactly as in skill.yaml; ``manifest`` may carry admin overrides
+    # from the skill_settings table (see core/catalog.py).
+    base_manifest: SkillManifest | None = None
+    # False when an admin switched the skill off for everyone.
+    enabled: bool = True
+
+    def __post_init__(self) -> None:
+        if self.base_manifest is None:
+            self.base_manifest = self.manifest
 
     def public_dict(self) -> dict[str, Any]:
         data = self.manifest.model_dump(mode="json")
