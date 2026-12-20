@@ -1,0 +1,19 @@
+# Pings the Render gateway so the free instance doesn't fall asleep after 15 idle minutes.
+# GitHub can start scheduled runs several minutes late, so this runs every 10 minutes.
+# Note: one always-on free service uses ~744 of the workspace's 750 free Render hours a month.
+name: Keep gateway awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /health
+        run: curl -fsS --retry 3 --retry-delay 10 --max-time 90 https://opengate-gateway.onrender.com/health
