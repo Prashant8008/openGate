@@ -20,8 +20,10 @@ because their tool design was followed.
 | `maps` | (written for openGate) | n/a | [OpenStreetMap Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (ODbL; 1 request/s, cache and attribution enforced in `core/geo.py`) |
 | `currency` | (written for openGate) | n/a | ECB reference rates via [Frankfurter](https://github.com/lineofflight/frankfurter) (MIT) |
 | `web_search` | (written for openGate) | n/a | [Tavily](https://tavily.com) with each user's own API key (pasted on the Connections page) |
+| `erpnext` | [yazelin/erpnext-mcp](https://github.com/yazelin/erpnext-mcp) (MIT, © 2025 Ching-Tech) and [rakeshgangwar/erpnext-mcp-server](https://github.com/rakeshgangwar/erpnext-mcp-server) (MIT, © 2025 Rakesh Gangwar) | MIT | the user's own ERPNext / Frappe site (REST API, user's API key + secret) |
+| `odoo` | [erpipe-org/mcp-odoo](https://github.com/erpipe-org/mcp-odoo) (MIT, © 2025 Lê Anh Tuấn) and [rachmataditiya/odoo-rust-mcp](https://github.com/rachmataditiya/odoo-rust-mcp) (MIT, © 2026 Rachmat Aditiya) | MIT | the user's own Odoo database (external JSON-RPC API, user's login + API key) |
 
-None of these need an operator API key or cost anything per call. Web search uses the user's own Tavily key (free tier: 1,000 searches a month).
+None of these need an operator API key or cost anything per call. Web search uses the user's own Tavily key (free tier: 1,000 searches a month). The ERPNext and Odoo organiser skills connect to each user's own server; see [organiser-skills.md](organiser-skills.md).
 
 ## Considered but not added
 

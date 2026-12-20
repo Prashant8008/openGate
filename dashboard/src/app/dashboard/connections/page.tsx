@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { getConnections } from "@/lib/gateway";
 import { getSkillCatalog } from "@/lib/skills";
 import { connectGitHub, connectGoogle, disconnectGitHub, disconnectGoogle } from "../actions";
+import { BusinessAppCard } from "./business-app-card";
 import { RazorpayCard } from "./razorpay-card";
 import { TavilyCard } from "./tavily-card";
 
@@ -31,6 +32,14 @@ const TAVILY_NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "erro
   removed: { text: "Tavily key removed from openGate. (It still works at Tavily; regenerate it there if it leaked.)", tone: "ok" },
   error: { text: "Couldn't remove the Tavily key. Please try again.", tone: "error" },
 };
+const ERPNEXT_NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "error" }> = {
+  removed: { text: "ERPNext connection removed from openGate. (The API key still works in ERPNext; regenerate it there if it leaked.)", tone: "ok" },
+  error: { text: "Couldn't remove the ERPNext connection. Please try again.", tone: "error" },
+};
+const ODOO_NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "error" }> = {
+  removed: { text: "Odoo connection removed from openGate. (The API key still works in Odoo; delete it there if it leaked.)", tone: "ok" },
+  error: { text: "Couldn't remove the Odoo connection. Please try again.", tone: "error" },
+};
 const TONE = {
   ok: "border-emerald-200 bg-emerald-50 text-emerald-900",
   warn: "border-amber-200 bg-amber-50 text-amber-900",
@@ -49,7 +58,9 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/dash
     (typeof params.google === "string" ? NOTICES[params.google] : undefined) ??
     (typeof params.github === "string" ? GITHUB_NOTICES[params.github] : undefined) ??
     (typeof params.razorpay === "string" ? RAZORPAY_NOTICES[params.razorpay] : undefined) ??
-    (typeof params.tavily === "string" ? TAVILY_NOTICES[params.tavily] : undefined);
+    (typeof params.tavily === "string" ? TAVILY_NOTICES[params.tavily] : undefined) ??
+    (typeof params.erpnext === "string" ? ERPNEXT_NOTICES[params.erpnext] : undefined) ??
+    (typeof params.odoo === "string" ? ODOO_NOTICES[params.odoo] : undefined);
   const [{ connections, error }, { skills }] = await Promise.all([getConnections(), getSkillCatalog()]);
   const google = connections.google;
   const github = connections.github;
@@ -181,6 +192,8 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/dash
 
         <RazorpayCard saved={connections.razorpay} usedBy={usedBy("razorpay")} />
         <TavilyCard saved={connections.tavily} usedBy={usedBy("tavily")} />
+        <BusinessAppCard app="erpnext" saved={connections.erpnext} usedBy={usedBy("erpnext")} />
+        <BusinessAppCard app="odoo" saved={connections.odoo} usedBy={usedBy("odoo")} />
       </div>
     </>
   );

@@ -113,6 +113,42 @@ export async function removeTavilyKey() {
   redirect(`/dashboard/connections?tavily=${res?.ok ? "removed" : "error"}`);
 }
 
+type FormResult = { error?: string; ok?: boolean };
+
+async function saveBusinessApp(provider: "erpnext" | "odoo", fields: string[], formData: FormData): Promise<FormResult> {
+  await requireUser();
+  const body = Object.fromEntries(fields.map((f) => [f, String(formData.get(f) ?? "").trim()]));
+  const { error } = await gatewayJson(`/credentials/${provider}`, { method: "POST", body: JSON.stringify(body) });
+  if (error) return { error };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+async function removeBusinessApp(provider: "erpnext" | "odoo") {
+  await requireUser();
+  const res = await gatewayFetch(`/credentials/${provider}/disconnect`, { method: "POST" });
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/connections?${provider}=${res?.ok ? "removed" : "error"}`);
+}
+
+/** Save the user's ERPNext site address + API key/secret (the gateway signs in once to check, then stores them encrypted). */
+export async function saveErpnext(_prev: FormResult, formData: FormData): Promise<FormResult> {
+  return saveBusinessApp("erpnext", ["url", "api_key", "api_secret"], formData);
+}
+
+export async function removeErpnext() {
+  await removeBusinessApp("erpnext");
+}
+
+/** Save the user's Odoo address, database, login and API key (checked by logging in once, stored encrypted). */
+export async function saveOdoo(_prev: FormResult, formData: FormData): Promise<FormResult> {
+  return saveBusinessApp("odoo", ["url", "db", "username", "api_key"], formData);
+}
+
+export async function removeOdoo() {
+  await removeBusinessApp("odoo");
+}
+
 export type CheckoutOrder = { order_id: string; amount: number; currency: string; key_id: string; credits: number; description: string };
 
 /** Create a Razorpay order for a credit pack. The gateway decides the price. */

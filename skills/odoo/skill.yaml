@@ -1,0 +1,14 @@
+slug: odoo
+name: Odoo Organiser
+category: business
+description: >-
+  Runs your organisation from your AI agent using your own Odoo database
+  (Community or Enterprise, 14 to 19): contacts, CRM, sales, invoices,
+  projects and tasks, employees, inventory, purchases and more. Search,
+  count, total up, create and update records, run actions like "confirm
+  order", and post notes, with your own Odoo access rights. Add your Odoo
+  address, database, login and API key on the Connections page first.
+credit_cost: 1
+required_oauth: [odoo]
+timeout_seconds: 45
+icon: briefcase

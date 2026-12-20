@@ -2,6 +2,8 @@ import {
   ArrowLeftRight,
   BookA,
   BookOpen,
+  Briefcase,
+  Building,
   Calculator,
   CalendarCheck,
   CalendarDays,
@@ -45,6 +47,8 @@ const ICONS: Record<string, LucideIcon> = {
   "map-pin": MapPin,
   "arrow-left-right": ArrowLeftRight,
   search: Search,
+  building: Building,
+  briefcase: Briefcase,
   puzzle: Puzzle,
 };
 
@@ -54,6 +58,7 @@ const TINTS: Record<string, string> = {
   finance: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   sales: "bg-rose-50 text-rose-700 ring-rose-200",
   productivity: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  business: "bg-violet-50 text-violet-700 ring-violet-200",
 };
 
 export function SkillIcon({ icon, category, size = "md" }: { icon: string; category: string; size?: "sm" | "md" }) {

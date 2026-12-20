@@ -1,0 +1,14 @@
+slug: erpnext
+name: ERPNext Organiser
+category: business
+description: >-
+  Runs your organisation from your AI agent using your own ERPNext / Frappe
+  site: hospitals (Healthcare app), schools (Education app), offices, HR,
+  projects and tasks, CRM, sales, buying, stock and accounts. Find, count,
+  create and update any record, submit or cancel documents and run reports,
+  with your own ERPNext permissions. Add your site address, API key and API
+  secret on the Connections page first.
+credit_cost: 1
+required_oauth: [erpnext]
+timeout_seconds: 45
+icon: building

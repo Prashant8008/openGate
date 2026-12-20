@@ -28,6 +28,8 @@ export type Connections = {
   github?: { login: string | null };
   razorpay?: { hint: string; mode: "test" | "live" };
   tavily?: { hint: string };
+  erpnext?: { site: string; hint: string };
+  odoo?: { site: string; db: string; login: string };
 };
 
 /** JSON from a gateway call made for the signed-in user, or an error message to show. */
