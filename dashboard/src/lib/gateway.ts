@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { wakeFetch } from "@/lib/wake-fetch";
 
 const GATEWAY = process.env.GATEWAY_URL ?? "http://127.0.0.1:8080";
 
@@ -12,10 +13,9 @@ export async function gatewayFetch(path: string, init: RequestInit = {}): Promis
   } = await supabase.auth.getSession();
   if (!session) return null;
   try {
-    return await fetch(`${GATEWAY}${path}`, {
+    return await wakeFetch(`${GATEWAY}${path}`, {
       ...init,
       cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
       headers: { ...(init.headers ?? {}), Authorization: `Bearer ${session.access_token}` },
     });
   } catch {

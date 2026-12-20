@@ -1,4 +1,5 @@
 import "server-only";
+import { wakeFetch } from "@/lib/wake-fetch";
 
 export type ToolDetail = { name: string; description: string; parameters: string[] };
 
@@ -28,12 +29,12 @@ type Catalog = { skills: Skill[]; community: Skill[]; comingSoon: PlannedSkill[]
 export async function getSkillCatalog(): Promise<Catalog> {
   const base = process.env.GATEWAY_URL ?? "http://127.0.0.1:8080";
   try {
-    const res = await fetch(`${base}/skills`, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    const res = await wakeFetch(`${base}/skills`, { cache: "no-store" });
     if (!res.ok) return { skills: [], community: [], comingSoon: [], error: `The gateway answered HTTP ${res.status}.` };
     const data = (await res.json()) as { skills: Skill[]; community?: Skill[]; coming_soon?: PlannedSkill[] };
     return { skills: data.skills, community: data.community ?? [], comingSoon: data.coming_soon ?? [], error: null };
   } catch {
-    return { skills: [], community: [], comingSoon: [], error: `Can't reach the gateway at ${base}. Is it running?` };
+    return { skills: [], community: [], comingSoon: [], error: `Can't reach the gateway at ${base}. It may still be waking up: reload in a minute.` };
   }
 }
 
