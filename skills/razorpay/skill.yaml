@@ -1,0 +1,12 @@
+slug: razorpay
+name: Razorpay Payments
+category: finance
+description: >-
+  Uses your own Razorpay account: create payment links and invoices in rupees,
+  check whether a link or payment was paid, and list recent payments. Add your
+  Razorpay Key Id and Key Secret on the Connections page first (test keys work).
+  Customers are only notified when you ask, and invoices start as drafts.
+credit_cost: 1
+required_oauth: [razorpay]
+timeout_seconds: 30
+icon: indian-rupee

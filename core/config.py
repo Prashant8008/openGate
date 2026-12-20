@@ -55,6 +55,13 @@ class Settings(BaseSettings):
     # allowed; set this to true on a dev machine to test with http://localhost.
     hub_allow_private_endpoints: bool = False
 
+    # openGate's own Razorpay account, used to sell credit packs (Billing page).
+    # Test keys (rzp_test_...) take test payments only. The webhook secret is the
+    # one typed when adding <PUBLIC_BASE_URL>/billing/razorpay/webhook in Razorpay.
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
+
     public_base_url: str = "http://localhost:8080"
     dashboard_url: str = "http://localhost:3000"
 

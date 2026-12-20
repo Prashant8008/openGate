@@ -52,6 +52,8 @@ from core.context import (
     set_request_info,
 )
 from core.database import GatewayAuthError, authenticate_request, db, deduct_credits, log_execution
+from core.billing import router as billing_router
+from core.credentials import router as credentials_router
 from core.github import router as github_router
 from core.hub import hub
 from core.hub import router as hub_router
@@ -338,6 +340,8 @@ app = FastAPI(title="openGate Gateway", version=VERSION, lifespan=lifespan)
 app.include_router(oauth_router)
 app.include_router(github_router)
 app.include_router(hub_router)
+app.include_router(credentials_router)
+app.include_router(billing_router)
 
 
 @app.get("/health", tags=["ops"])

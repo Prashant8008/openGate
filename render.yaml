@@ -30,5 +30,12 @@ services:
       # if you want "Connect Google" (meeting_action_executor).
       # Add GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET for "Connect GitHub" and the
       # community skill hub (docs/community-skills.md).
+      # Credit purchases (Billing page): openGate's own Razorpay keys + webhook secret.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
       - key: LOG_LEVEL
         value: INFO

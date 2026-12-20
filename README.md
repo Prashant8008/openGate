@@ -26,6 +26,7 @@ enabled, and charges credits per tool call.
 | `gst_invoice_processor` | `process_gst_invoice` (AI reads PDF/image; Python checks GSTIN checksum, tax type, totals) | 3 |
 | `lead_research_outreach` | `research_and_draft_outreach` (website research + fit rating + cold email + WhatsApp drafts) | 4 |
 | `meeting_action_executor` | `execute_meeting_followups` (transcript → action items, Calendar events, Gmail draft; needs Google connected) | 5 |
+| `razorpay` | `razorpay_create_payment_link`, `razorpay_payment_link_status`, `razorpay_get_payment`, `razorpay_list_payments`, `razorpay_create_invoice` (user's own Razorpay keys, pasted on Connections) | 1 |
 
 The last two need `GEMINI_API_KEY` in `.env` (use a paid-tier key in production; free-tier
 prompts may be used by Google). Without it they fail cleanly and charge nothing.
@@ -104,6 +105,33 @@ To use it from an MCP client (Claude, Cursor, Inspector), add a remote server wi
 Scopes: `openid email`, `calendar.events`, `gmail.compose` (drafts). Before public launch Google
 requires app verification (Gmail compose is a restricted scope); in Testing mode up to 100 listed
 test users can connect.
+
+## Razorpay
+
+Two separate uses:
+
+**1. The `razorpay` skill (users' own accounts).** Each user pastes their own Key Id and Key
+Secret on Dashboard → Connections. The gateway checks them with one Razorpay API read, then stores
+them Fernet-encrypted in `oauth_connections` (provider `razorpay`) via `core/credentials.py`
+(`POST /credentials/razorpay`, `POST /credentials/razorpay/disconnect`). Test keys (`rzp_test_`)
+work and touch no real money. Customers are notified only when `notify_customer` is true, and
+invoices are drafts unless `issue_now` is true.
+
+**2. Buying credits (openGate's own account).** Billing page → Buy opens Razorpay Checkout.
+`core/billing.py`: `GET /billing/packs`, `POST /billing/order` (price set by the gateway),
+`POST /billing/verify` (HMAC signature + payment fetched from Razorpay), and
+`POST /billing/razorpay/webhook` (`payment.captured`, `order.paid`; signed with the webhook
+secret). Both paths call the `complete_credit_purchase` RPC, which adds credits once per order.
+Setup:
+
+1. Run the latest `schema.sql` (adds `credit_purchases` and `complete_credit_purchase`).
+2. Razorpay Dashboard (Test Mode) → Account & Settings → API Keys → Generate Test Key.
+3. Account & Settings → Webhooks → Add: URL `<PUBLIC_BASE_URL>/billing/razorpay/webhook`, a secret
+   you make up, events `payment.captured` and `order.paid`.
+4. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` on the gateway.
+   The dashboard needs nothing extra (it gets the public key id with each order).
+5. Test: pay with UPI id `success@razorpay` or a Razorpay test card. For real money, complete
+   Razorpay KYC, switch to Live Mode and replace all three values with live ones.
 
 ## Admin panel
 

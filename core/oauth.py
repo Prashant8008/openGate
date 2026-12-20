@@ -184,6 +184,13 @@ async def list_connections(authorization: str | None = Header(default=None)) -> 
             result["github"] = {"login": json.loads(raw).get("login")}
         except ValueError:
             pass
+    from core.credentials import PROVIDERS, describe  # pasted API keys (Razorpay, Tavily, ...)
+
+    for provider in PROVIDERS:
+        raw = await db.get_oauth_token(user_id, provider)
+        summary = describe(provider, raw) if raw else None
+        if summary:
+            result[provider] = summary
     return {"connections": result}
 
 

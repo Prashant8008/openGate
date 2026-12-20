@@ -377,6 +377,27 @@ class Database:
         client = self._require_client()
         await client.table("community_skills").delete().eq("slug", slug).eq("owner_id", owner_id).execute()
 
+    # ------------------------------------------------------------------ credit purchases
+    async def insert_credit_purchase(self, row: dict[str, Any]) -> None:
+        client = self._require_client()
+        await client.table("credit_purchases").insert(row).execute()
+
+    async def get_credit_purchase(self, order_id: str) -> dict[str, Any] | None:
+        client = self._require_client()
+        resp = await client.table("credit_purchases").select("*").eq("order_id", order_id).limit(1).execute()
+        return resp.data[0] if resp.data else None
+
+    async def complete_credit_purchase(self, order_id: str, payment_id: str) -> dict[str, Any]:
+        """Mark the order paid and add its credits, once. Returns {applied, credits, balance}."""
+        client = self._require_client()
+        resp = await client.rpc(
+            "complete_credit_purchase", {"p_order_id": order_id, "p_payment_id": payment_id}
+        ).execute()
+        result = resp.data
+        if isinstance(result, list):
+            result = result[0] if result else {}
+        return result if isinstance(result, dict) else {}
+
     async def log_request(self, row: dict[str, Any]) -> None:
         """Record one /mcp request for the admin traffic charts. Never raises."""
         if self._client is None:

@@ -61,6 +61,12 @@ Other details that span files:
 - Skills that act on a user's account must not invent recipients: only use addresses the user supplied or that appear in their input (see `meeting_action_executor`), and create drafts, not sends.
 - A new skill must also be enabled per user in `user_skills` (README.md section 1) before it shows in `tools/list`.
 
+## Pasted API keys and payments
+
+- `core/credentials.py`: services without OAuth where each user pastes their own key. `PROVIDERS` lists each provider's fields and format checks; `POST /credentials/{provider}` validates (Razorpay keys are checked with one API read) and stores the JSON Fernet-encrypted in `oauth_connections` under the provider name, so `required_oauth: [<provider>]` and the auth query work unchanged. `/oauth/connections` shows only a hint (`rzp_test_...a1b2`). Skills read keys with `user_credentials(user, provider)`.
+- `skills/razorpay`: acts on the user's own Razorpay account (amounts in rupees, sent in paise; ids regex-checked so the API path can't change). Customers are contacted only when `notify_customer` is true; invoices are drafts unless `issue_now`.
+- `core/billing.py`: credit packs sold with openGate's own Razorpay keys (`RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET`). Prices live in `PACKS` (gateway is the source of truth; the dashboard reads `/billing/packs`). Credits are added only by the `complete_credit_purchase` RPC (idempotent on `credit_purchases.status`), from either `/billing/verify` (signature + payment fetched from Razorpay, amount must match) or the signed webhook.
+
 ## Community skill hub
 
 Users publish skills from public GitHub repos (`docs/community-skills.md`); each is a remote MCP server the creator hosts, never code run in the gateway.
@@ -78,5 +84,5 @@ Users publish skills from public GitHub repos (`docs/community-skills.md`); each
 - `dashboard/` is the Next.js 16 user dashboard (see `dashboard/README.md`; read `dashboard/AGENTS.md` before editing: Next 16 APIs differ, e.g. `proxy.ts` instead of middleware, async `cookies()`/`params`). It talks to Supabase with the publishable key under RLS and reads skill cards from the gateway's `GET /skills` (manifest + `icon` + `tool_details`). It is excluded from the gateway Docker image.
 - Admin panel: `dashboard/src/app/dashboard/admin/` (overview, users, skills catalog), shown only when `profiles.is_admin`. It reads through RLS admin policies and the `admin_stats` / `admin_users` / `admin_adjust_credits` RPCs (each checks `is_admin()`), never the service key. The gateway writes one `request_logs` row per `/mcp` request (middleware peeks the JSON-RPC body; `TenantMCPServer.call_tool` adds tool/skill/outcome via `note_request`). Admin catalog edits live in `skill_settings` and are applied by `core/catalog.py` over `skill.yaml` (`LoadedSkill.base_manifest` is the yaml, `manifest` the effective one; `SkillInfo.credit_cost` follows overrides). Gateway admin endpoints `/admin/catalog` and `/admin/catalog/refresh` take the dashboard user's Supabase token and check `is_admin`.
 - Test hosting: `render.yaml` (gateway on Render, Docker, honours `$PORT`) + dashboard on Vercel with root directory `dashboard`. See README section 4.
-- Not built yet: payments, creator payouts, sandboxed community skills (Option B), async jobs.
+- Not built yet: creator payouts, sandboxed community skills (Option B), async jobs.
 - `.claude/launch.json` starts both servers (`gateway` on 8080, `dashboard` on 3000).

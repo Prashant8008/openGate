@@ -555,3 +555,71 @@ drop policy if exists "community_skills_select" on public.community_skills;
 create policy "community_skills_select" on public.community_skills
     for select to authenticated
     using (status = 'approved' or owner_id = (select auth.uid()) or (select public.is_admin()));
+
+-- =============================================================================
+-- Credit purchases (core/billing.py)
+-- The gateway creates a Razorpay order per purchase and records it here. Once
+-- the payment is verified (browser callback or webhook), complete_credit_purchase
+-- marks the row paid and adds the credits in one transaction. The status check
+-- in its UPDATE makes it idempotent: a second call for the same order adds nothing.
+-- =============================================================================
+create table if not exists public.credit_purchases (
+    id            uuid primary key default gen_random_uuid(),
+    user_id       uuid not null references public.profiles (id) on delete cascade,
+    order_id      text not null unique,
+    payment_id    text unique,
+    pack          text not null,
+    credits       integer not null,
+    amount_paise  integer not null,
+    currency      text not null default 'INR',
+    status        text not null default 'created',
+    created_at    timestamptz not null default now(),
+    paid_at       timestamptz,
+    constraint credit_purchases_credits_positive check (credits > 0),
+    constraint credit_purchases_amount_positive check (amount_paise > 0),
+    constraint credit_purchases_status_valid check (status in ('created', 'paid'))
+);
+create index if not exists credit_purchases_user_created_idx on public.credit_purchases (user_id, created_at desc);
+
+create or replace function public.complete_credit_purchase(p_order_id text, p_payment_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    v_user    uuid;
+    v_credits integer;
+    v_balance integer;
+begin
+    update public.credit_purchases
+       set status = 'paid', payment_id = p_payment_id, paid_at = now()
+     where order_id = p_order_id
+       and status = 'created'
+    returning user_id, credits into v_user, v_credits;
+
+    if not found then
+        return jsonb_build_object('applied', false);
+    end if;
+
+    update public.profiles
+       set credits = credits + v_credits
+     where id = v_user
+    returning credits into v_balance;
+
+    return jsonb_build_object('applied', true, 'credits', v_credits, 'balance', v_balance);
+end;
+$$;
+
+revoke all on function public.complete_credit_purchase(text, text) from public, anon, authenticated;
+grant execute on function public.complete_credit_purchase(text, text) to service_role;
+
+grant select, insert, update, delete on public.credit_purchases to service_role;
+revoke all on public.credit_purchases from anon, authenticated;
+grant select on public.credit_purchases to authenticated;
+alter table public.credit_purchases enable row level security;
+
+drop policy if exists "credit_purchases_select_own" on public.credit_purchases;
+create policy "credit_purchases_select_own" on public.credit_purchases
+    for select to authenticated
+    using (user_id = (select auth.uid()) or (select public.is_admin()));
