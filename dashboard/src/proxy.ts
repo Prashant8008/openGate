@@ -27,6 +27,12 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Only redirect page loads. A Server Action is a POST to the current page
+  // (e.g. the login form on /login): redirecting it makes the browser get an
+  // HTML page instead of the action's answer ("An unexpected response was
+  // received from the server"). Actions and pages check the user themselves.
+  if (request.method !== "GET" && request.method !== "HEAD") return response;
+
   const path = request.nextUrl.pathname;
   const redirectTo = (target: string) => {
     const url = request.nextUrl.clone();
