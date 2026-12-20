@@ -100,7 +100,7 @@ function SkillCard({ skill, badge }: { skill: Skill | PlannedSkill; badge?: stri
 }
 
 export default async function LandingPage() {
-  const { skills, community, comingSoon } = await getSkillCatalog();
+  const { skills, community, comingSoon } = await getSkillCatalog(8_000);
   const featured = [...skills].sort((a, b) => b.credit_cost - a.credit_cost);
 
   return (

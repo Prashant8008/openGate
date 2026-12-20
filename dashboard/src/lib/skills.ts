@@ -26,10 +26,12 @@ export type PlannedSkill = Pick<Skill, "slug" | "name" | "category" | "descripti
 
 type Catalog = { skills: Skill[]; community: Skill[]; comingSoon: PlannedSkill[]; error: string | null };
 
-export async function getSkillCatalog(): Promise<Catalog> {
+/** `budgetMs`: how long to wait for a sleeping gateway. The public landing page passes a
+ *  short one so visitors (and the build) never hang on a cold start. */
+export async function getSkillCatalog(budgetMs = 90_000): Promise<Catalog> {
   const base = process.env.GATEWAY_URL ?? "http://127.0.0.1:8080";
   try {
-    const res = await wakeFetch(`${base}/skills`, { cache: "no-store" });
+    const res = await wakeFetch(`${base}/skills`, { cache: "no-store" }, budgetMs);
     if (!res.ok) return { skills: [], community: [], comingSoon: [], error: `The gateway answered HTTP ${res.status}.` };
     const data = (await res.json()) as { skills: Skill[]; community?: Skill[]; coming_soon?: PlannedSkill[] };
     return { skills: data.skills, community: data.community ?? [], comingSoon: data.coming_soon ?? [], error: null };
