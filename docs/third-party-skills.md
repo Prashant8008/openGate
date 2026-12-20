@@ -16,8 +16,12 @@ because their tool design was followed.
 | `rss_reader` | (written for openGate) | n/a | any public feed, fetched with `safe_fetch` |
 | `public_holidays` | uses the [`holidays`](https://github.com/vacanza/holidays) library | MIT | bundled with the library (offline) |
 | `dictionary` | (written for openGate) | n/a | [Wiktionary REST API](https://en.wiktionary.org/api/rest_v1/), content CC BY-SA (source link in every answer) |
+| `weather` | (written for openGate) | n/a | [MET Norway Locationforecast](https://api.met.no/doc/TermsOfService) (CC BY 4.0, attribution in output); local time zone via [`tzfpy`](https://github.com/ringsaturn/tzfpy) (MIT) |
+| `maps` | (written for openGate) | n/a | [OpenStreetMap Nominatim](https://operations.osmfoundation.org/policies/nominatim/) (ODbL; 1 request/s, cache and attribution enforced in `core/geo.py`) |
+| `currency` | (written for openGate) | n/a | ECB reference rates via [Frankfurter](https://github.com/lineofflight/frankfurter) (MIT) |
+| `web_search` | (written for openGate) | n/a | [Tavily](https://tavily.com) with each user's own API key (pasted on the Connections page) |
 
-None of these need an API key or cost anything per call.
+None of these need an operator API key or cost anything per call. Web search uses the user's own Tavily key (free tier: 1,000 searches a month).
 
 ## Considered but not added
 
@@ -25,9 +29,6 @@ None of these need an API key or cost anything per call.
   browser per call, too heavy for the gateway instance.
 - Video/audio tools (ffmpeg-based): heavy CPU and large files.
 - Brave Search, Exa, Perplexity, Firecrawl: need the operator's paid API key,
-  or each user's own key (possible later via `core/credentials.py`).
+  or each user's own key (can be added like Tavily via `core/credentials.py`).
 - GitHub, Slack, Notion servers: need per-user OAuth apps.
 - AGPL/GPL or unlicensed servers: excluded by policy.
-
-Weather (MET Norway), maps (OpenStreetMap Nominatim), currency (ECB rates)
-and web search (Tavily, user's own key) are tracked separately.

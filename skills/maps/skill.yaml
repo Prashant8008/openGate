@@ -1,0 +1,11 @@
+slug: maps
+name: Maps & Geocoding
+category: utilities
+description: >-
+  Turns addresses and place names into coordinates, coordinates back into
+  addresses, and measures straight-line distance between two places. Uses
+  OpenStreetMap data (no key needed).
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 30
+icon: map-pin

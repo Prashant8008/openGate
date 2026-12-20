@@ -1,0 +1,11 @@
+slug: weather
+name: Weather Forecast
+category: utilities
+description: >-
+  Current conditions and a day-by-day forecast (up to 9 days) for any place
+  or coordinates: temperature, rain, wind and humidity. Data from the
+  Norwegian Meteorological Institute (MET Norway), no key needed.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 30
+icon: cloud-sun

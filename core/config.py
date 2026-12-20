@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
 
+    # OpenStreetMap place search for the maps and weather skills. The public
+    # instance allows ~1 request/second (core/geo.py enforces it); self-host for more.
+    nominatim_url: str = "https://nominatim.openstreetmap.org"
+
     public_base_url: str = "http://localhost:8080"
     dashboard_url: str = "http://localhost:3000"
 

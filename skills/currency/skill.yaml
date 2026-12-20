@@ -1,0 +1,11 @@
+slug: currency
+name: Currency Rates
+category: finance
+description: >-
+  Converts money between 30 major currencies (INR, USD, EUR, GBP, JPY, SGD and
+  more) using the European Central Bank's daily reference rates, for today or
+  any past date since 1999. No key needed. AED and SAR are not covered.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 20
+icon: arrow-left-right
