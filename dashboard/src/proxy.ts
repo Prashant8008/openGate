@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Refreshes the Supabase session cookie on every request and keeps signed-out
- *  visitors out of /dashboard (and signed-in ones off /login). */
+ *  visitors out of /dashboard (and signed-in ones off / and /login). */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
-  if (!user && (path === "/" || path.startsWith("/dashboard"))) return redirectTo("/login");
+  if (!user && path.startsWith("/dashboard")) return redirectTo("/login");
   if (user && (path === "/" || path === "/login")) return redirectTo("/dashboard");
   return response;
 }
