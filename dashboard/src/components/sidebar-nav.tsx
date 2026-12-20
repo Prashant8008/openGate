@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CreditCard, KeyRound, LayoutGrid, Plug, ShieldCheck, Upload } from "lucide-react";
+import { Activity, CircleUser, CreditCard, KeyRound, LayoutGrid, Plug, ShieldCheck, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/dashboard/connections", label: "Connections", icon: Plug },
   { href: "/dashboard/publish", label: "Publish", icon: Upload },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
+  { href: "/dashboard/account", label: "Account", icon: CircleUser },
 ];
 
 const ADMIN_LINK = { href: "/dashboard/admin", label: "Admin", icon: ShieldCheck };

@@ -25,7 +25,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           <SidebarNav isAdmin={admin} />
         </div>
         <div className="hidden border-t border-zinc-200 p-4 md:block">
-          <p className="truncate text-sm font-medium text-zinc-900" title={user.email}>{user.email}</p>
+          <Link href="/dashboard/account" className="block truncate text-sm font-medium text-zinc-900 hover:underline" title={user.email}>
+            {typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name ? user.user_metadata.full_name : user.email}
+          </Link>
           <p className="text-xs capitalize text-zinc-500">{profile?.plan_tier ?? "free"} plan</p>
           <form action={signOut} className="mt-3">
             <button className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900">
