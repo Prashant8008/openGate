@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, CreditCard, KeyRound, LayoutGrid, Plug, ShieldCheck } from "lucide-react";
+import { Activity, CreditCard, KeyRound, LayoutGrid, Plug, ShieldCheck, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/dashboard/keys", label: "API keys", icon: KeyRound },
   { href: "/dashboard/usage", label: "Usage", icon: Activity },
   { href: "/dashboard/connections", label: "Connections", icon: Plug },
+  { href: "/dashboard/publish", label: "Publish", icon: Upload },
   { href: "/dashboard/billing", label: "Billing", icon: CreditCard },
 ];
 

@@ -178,6 +178,12 @@ async def list_connections(authorization: str | None = Header(default=None)) -> 
     if raw:
         record = json.loads(raw)
         result["google"] = {"email": record.get("email"), "scopes": record.get("scope", "").split()}
+    raw = await db.get_oauth_token(user_id, "github")
+    if raw:
+        try:
+            result["github"] = {"login": json.loads(raw).get("login")}
+        except ValueError:
+            pass
     return {"connections": result}
 
 

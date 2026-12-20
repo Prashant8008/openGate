@@ -61,11 +61,22 @@ Other details that span files:
 - Skills that act on a user's account must not invent recipients: only use addresses the user supplied or that appear in their input (see `meeting_action_executor`), and create drafts, not sends.
 - A new skill must also be enabled per user in `user_skills` (README.md section 1) before it shows in `tools/list`.
 
+## Community skill hub
+
+Users publish skills from public GitHub repos (`docs/community-skills.md`); each is a remote MCP server the creator hosts, never code run in the gateway.
+
+- `core/github.py`: Connect GitHub (`/oauth/github/*`, no scopes, token stored encrypted in `oauth_connections` as `{access_token, login, id}`).
+- `core/hub.py`: `opengate.yaml` manifest (`CommunityManifest`), publish/mine/secret/delete endpoints under `/hub`, admin review under `/admin/hub`, and `hub` (approved skills from `community_skills`, refreshed every 30 s). Publishing checks repo ownership, reads the manifest at the latest commit, lists the server's tools with the skill secret, and stores that snapshot; any change sends the skill back to `pending`. Users only ever see the approved tool snapshot.
+- `gateway.py`: `TenantMCPServer.list_tools` adds `hub.tools_for(user)` (names `<slug>__<tool>`); `call_tool` routes them to `_call_community`, which checks enablement and credits, forwards with `anyio.fail_after`, and charges `deduct_credits` itself on success. The creator's server gets only arguments plus `Authorization: Bearer <skill secret>`, `X-OpenGate-Skill` and an HMAC'd anonymous `X-OpenGate-User`.
+- Endpoints must be public https (`assert_public_host`) unless `HUB_ALLOW_PRIVATE_ENDPOINTS=true` (local testing only). Community slugs can't collide with built-in or planned skills.
+- `community_skills` is written only by the gateway (service role); RLS lets users read approved/own rows without the `secret_encrypted` column. Writes use insert or update, not upsert (the secret is NOT NULL).
+- Example creator server: `examples/community-skill/` (excluded from the Docker image).
+
 ## Conventions
 
 - `.gitattributes` forces LF line endings (`* text=auto eol=lf`) for Linux container builds; keep shell/Docker files LF even when editing on Windows.
 - `dashboard/` is the Next.js 16 user dashboard (see `dashboard/README.md`; read `dashboard/AGENTS.md` before editing: Next 16 APIs differ, e.g. `proxy.ts` instead of middleware, async `cookies()`/`params`). It talks to Supabase with the publishable key under RLS and reads skill cards from the gateway's `GET /skills` (manifest + `icon` + `tool_details`). It is excluded from the gateway Docker image.
 - Admin panel: `dashboard/src/app/dashboard/admin/` (overview, users, skills catalog), shown only when `profiles.is_admin`. It reads through RLS admin policies and the `admin_stats` / `admin_users` / `admin_adjust_credits` RPCs (each checks `is_admin()`), never the service key. The gateway writes one `request_logs` row per `/mcp` request (middleware peeks the JSON-RPC body; `TenantMCPServer.call_tool` adds tool/skill/outcome via `note_request`). Admin catalog edits live in `skill_settings` and are applied by `core/catalog.py` over `skill.yaml` (`LoadedSkill.base_manifest` is the yaml, `manifest` the effective one; `SkillInfo.credit_cost` follows overrides). Gateway admin endpoints `/admin/catalog` and `/admin/catalog/refresh` take the dashboard user's Supabase token and check `is_admin`.
 - Test hosting: `render.yaml` (gateway on Render, Docker, honours `$PORT`) + dashboard on Vercel with root directory `dashboard`. See README section 4.
-- Not built yet: payments, sandboxed heavy skills, async jobs.
+- Not built yet: payments, creator payouts, sandboxed community skills (Option B), async jobs.
 - `.claude/launch.json` starts both servers (`gateway` on 8080, `dashboard` on 3000).

@@ -46,6 +46,15 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     # Public URL of this gateway, and of the dashboard (where OAuth returns the user).
+    # GitHub OAuth app (github.com -> Settings -> Developer settings -> OAuth Apps).
+    # Its callback URL must be <PUBLIC_BASE_URL>/oauth/github/callback. Used by the
+    # community skill hub so creators can publish skills from their repos.
+    github_client_id: str = ""
+    github_client_secret: str = ""
+    # Community skills are remote MCP servers. Only public https endpoints are
+    # allowed; set this to true on a dev machine to test with http://localhost.
+    hub_allow_private_endpoints: bool = False
+
     public_base_url: str = "http://localhost:8080"
     dashboard_url: str = "http://localhost:3000"
 

@@ -9,3 +9,4 @@ __pycache__
 docker-compose.yml
 dashboard
 *.local.json
+examples

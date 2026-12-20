@@ -1,0 +1,9 @@
+# openGate community skill manifest. Put this file in the root of your repo.
+slug: text_stats            # unique id: lowercase letters, digits, _ (2-64 chars)
+name: Text Stats
+category: data
+description: Counts words, sentences and reading time for any text, and lists the most used words.
+icon: puzzle                # optional: an icon name shown on the dashboard card
+credit_cost: 1              # credits charged per successful call (0-1000)
+timeout_seconds: 20         # max seconds per call (up to 120)
+endpoint: https://your-server.example.com/mcp   # your MCP server (Streamable HTTP)

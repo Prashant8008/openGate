@@ -7,6 +7,7 @@ Endpoints
 * ``GET  /skills`` Live skill manifests for the dashboard (admin overrides applied)
 * ``GET  /admin/catalog`` Every skill with its skill.yaml and override values (admins)
 * ``POST /admin/catalog/refresh`` Re-read skill_settings now (admins)
+* ``/oauth/github/*``, ``/hub/*``, ``/admin/hub*`` Community skill hub (core/hub.py)
 
 Request flow for /mcp: ``TenantAuthMiddleware`` hashes the API key, loads the
 tenant from Supabase, rejects bad keys (401/403) or empty balances (402), and
@@ -34,7 +35,7 @@ from fastapi.responses import JSONResponse
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.types import CallToolResult, Tool
+from mcp.types import CallToolResult, TextContent, Tool
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -51,6 +52,9 @@ from core.context import (
     set_request_info,
 )
 from core.database import GatewayAuthError, authenticate_request, db, deduct_credits, log_execution
+from core.github import router as github_router
+from core.hub import hub
+from core.hub import router as hub_router
 from core.loader import SkillRegistry, load_skills
 from core.oauth import _dashboard_user
 from core.oauth import router as oauth_router
@@ -89,6 +93,7 @@ class TenantMCPServer(MCPServer):
                     update={"description": tool.description.replace(cost_sentence(base_cost), cost_sentence(cost))}
                 )
             visible.append(tool)
+        visible.extend(hub.tools_for(user))
         return visible
 
     async def call_tool(
@@ -101,6 +106,8 @@ class TenantMCPServer(MCPServer):
 
         note_request(tool=name, outcome="denied")
         skill = self.registry.skill_for_tool(name)
+        if skill is None and (community := hub.lookup(name)) is not None:
+            return await self._call_community(user, *community, arguments)
         if skill is None:
             raise ToolError(f"Unknown tool: {name}")
         manifest = skill.manifest
@@ -136,12 +143,46 @@ class TenantMCPServer(MCPServer):
         return result
 
 
+    async def _call_community(self, user: Any, skill: Any, tool: str, arguments: dict[str, Any]) -> Any:
+        """Forward a call to a community skill's own server (core/hub.py); the gateway charges credits."""
+        note_request(skill=skill.slug)
+        if not user.has_skill(skill.slug):
+            raise ToolError(f"Skill '{skill.slug}' is not enabled for your account.")
+        if user.credits < skill.credit_cost:
+            raise ToolError(f"'{skill.slug}' costs {skill.credit_cost} credits; your balance is {user.credits}.")
+        try:
+            with anyio.fail_after(skill.timeout_seconds):
+                result = await hub.call(skill, tool, arguments, user.user_id)
+        except TimeoutError as exc:
+            note_request(outcome="timeout")
+            await log_execution(user.user_id, skill.slug, "timeout")
+            raise ToolError(f"'{skill.name}' timed out after {skill.timeout_seconds:g}s.") from exc
+        except Exception as exc:
+            note_request(outcome="error", error=str(exc)[:300])
+            await log_execution(user.user_id, skill.slug, "error")
+            raise
+        if result.is_error:
+            note_request(outcome="error")
+            await log_execution(user.user_id, skill.slug, "error")
+            return result
+        try:
+            remaining = await deduct_credits(user.user_id, skill.credit_cost, skill.slug)
+        except Exception as exc:
+            note_request(outcome="error", error="charge failed")
+            raise ToolError(getattr(exc, "message", None) or "Could not charge credits for this call.") from exc
+        unit = "credit" if skill.credit_cost == 1 else "credits"
+        result.content.append(TextContent(type="text", text=f"\n\n---\n_{skill.credit_cost} {unit} used, {remaining} remaining._"))
+        note_request(outcome="ok")
+        return result
+
+
 mcp = TenantMCPServer(
     name="openGate",
     instructions="openGate gives you the skills enabled on your account. Each tool call costs credits.",
     version=VERSION,
 )
 mcp.registry = load_skills(mcp, settings.skills_dir, get_current_user, deduct_credits)
+hub.builtin_slugs = set(mcp.registry.skills)
 
 if settings.mcp_allowed_hosts:
     _transport_security = TransportSecuritySettings(
@@ -262,6 +303,7 @@ class TenantAuthMiddleware:
             return
         info["user_id"] = user.user_id
         await catalog.refresh_if_stale(mcp.registry, db)
+        await hub.refresh_if_stale()
 
         async def send_unbuffered(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -284,6 +326,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     try:
         # The MCP session manager owns the task group that runs each request.
         await catalog.refresh_if_stale(mcp.registry, db, force=True)
+        await hub.refresh_if_stale(force=True)
         async with mcp.session_manager.run():
             logger.info("openGate %s ready with skills: %s", VERSION, sorted(mcp.registry.skills))
             yield
@@ -293,6 +336,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="openGate Gateway", version=VERSION, lifespan=lifespan)
 app.include_router(oauth_router)
+app.include_router(github_router)
+app.include_router(hub_router)
 
 
 @app.get("/health", tags=["ops"])
@@ -321,6 +366,7 @@ def _tool_details(tool_names: list[str]) -> list[dict[str, Any]]:
 @app.get("/skills", tags=["skills"])
 async def list_skills() -> dict[str, Any]:
     await catalog.refresh_if_stale(mcp.registry, db)
+    await hub.refresh_if_stale()
     skills = []
     for skill in sorted(mcp.registry.skills.values(), key=lambda s: s.manifest.slug):
         if not skill.enabled:
@@ -328,7 +374,8 @@ async def list_skills() -> dict[str, Any]:
         data = skill.public_dict()
         data["tool_details"] = _tool_details(data["tools"])
         skills.append(data)
-    return {"skills": skills, "coming_soon": catalog.planned}
+    community = [s.public_dict() for s in sorted(hub.skills.values(), key=lambda s: s.slug)]
+    return {"skills": skills, "community": community, "coming_soon": catalog.planned}
 
 
 async def _require_admin(authorization: str | None) -> str:

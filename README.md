@@ -127,6 +127,17 @@ Traffic comes from `request_logs`, one row per `/mcp` request written by the gat
 read with the user's own session through RLS policies and `admin_*` RPCs that check `is_admin()`;
 the service key never reaches the browser.
 
+## Community skill hub
+
+Any user can publish their own skill from a public GitHub repo, and after an admin approves it every
+user can switch it on. Community skills are MCP servers their creators host; the gateway forwards
+calls to them and never runs their code. Full guide (creators and admin setup):
+[docs/community-skills.md](docs/community-skills.md). Example server: `examples/community-skill/`.
+
+Setup: run the latest `schema.sql`, create a GitHub OAuth app with callback
+`<PUBLIC_BASE_URL>/oauth/github/callback`, and set `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` on the
+gateway. Review happens in **Admin → Community**.
+
 ## 4. Deploy for testing: Render (gateway) + Vercel (dashboard)
 
 `render.yaml` deploys the gateway's Dockerfile on Render's free plan (it sleeps after ~15 minutes

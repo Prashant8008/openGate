@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
-import { gatewayFetch } from "@/lib/gateway";
+import { gatewayFetch, gatewayJson } from "@/lib/gateway";
 
 const SLUG = /^[a-z][a-z0-9_]{1,63}$/;
 const ICON = /^[a-z0-9-]{1,40}$/;
@@ -89,4 +89,20 @@ export async function resetSkill(formData: FormData) {
   await supabase.from("skill_settings").delete().eq("slug", slug);
   await refreshGateway();
   revalidatePath("/dashboard", "layout");
+}
+
+/** Approve, reject or turn off a community skill. The gateway re-checks is_admin and reloads at once. */
+export async function reviewCommunitySkill(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  await requireAdmin();
+  const slug = String(formData.get("slug") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!SLUG.test(slug) || !["approved", "rejected", "disabled", "pending"].includes(status)) return { error: "Invalid request." };
+  const note = String(formData.get("note") ?? "").trim().slice(0, 1000);
+  const { error } = await gatewayJson(`/admin/hub/${slug}/review`, {
+    method: "POST",
+    body: JSON.stringify({ status, note: note || null }),
+  });
+  if (error) return { error };
+  revalidatePath("/dashboard", "layout");
+  return { ok: status === "approved" ? "Approved: it is live for everyone now." : `Saved as ${status}.` };
 }

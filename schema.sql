@@ -494,3 +494,64 @@ revoke all on function public.admin_adjust_credits(uuid, integer) from public, a
 grant execute on function public.admin_stats(integer) to authenticated;
 grant execute on function public.admin_users(integer) to authenticated;
 grant execute on function public.admin_adjust_credits(uuid, integer) to authenticated;
+
+-- =============================================================================
+-- Community skill hub (core/hub.py, docs/community-skills.md)
+-- Creators publish skills from a GitHub repo; each one is a remote MCP server
+-- the creator hosts. The gateway (service role) writes every row: it checks
+-- repo ownership and lists the server's tools first. Admins approve through
+-- the gateway's /admin/hub endpoints. Users enable approved ones in
+-- user_skills like any other skill; credits are charged with the same
+-- deduct_user_credits RPC, so execution_logs.skill_slug = the community slug.
+-- =============================================================================
+create table if not exists public.community_skills (
+    slug              text primary key,
+    owner_id          uuid not null references public.profiles (id) on delete cascade,
+    owner_login       text,
+    name              text not null,
+    category          text not null,
+    description       text not null,
+    icon              text not null default 'puzzle',
+    credit_cost       integer not null default 1,
+    timeout_seconds   numeric not null default 30,
+    endpoint_url      text not null,
+    repo_full_name    text not null,
+    repo_url          text,
+    commit_sha        text,
+    tools             jsonb not null default '[]'::jsonb,
+    status            text not null default 'pending',
+    review_note       text,
+    secret_encrypted  text not null,
+    created_at        timestamptz not null default now(),
+    updated_at        timestamptz not null default now(),
+    reviewed_at       timestamptz,
+    reviewed_by       uuid references public.profiles (id) on delete set null,
+    constraint community_skills_slug_valid check (slug ~ '^[a-z][a-z0-9_]{1,63}$'),
+    constraint community_skills_status_valid check (status in ('pending', 'approved', 'rejected', 'disabled')),
+    constraint community_skills_cost_valid check (credit_cost between 0 and 1000),
+    constraint community_skills_timeout_valid check (timeout_seconds > 0 and timeout_seconds <= 120),
+    constraint community_skills_endpoint_valid check (endpoint_url ~ '^https?://')
+);
+create index if not exists community_skills_owner_idx on public.community_skills (owner_id);
+create index if not exists community_skills_status_idx on public.community_skills (status);
+
+drop trigger if exists community_skills_touch_updated_at on public.community_skills;
+create trigger community_skills_touch_updated_at
+    before update on public.community_skills
+    for each row execute function public.touch_updated_at();
+
+grant select, insert, update, delete on public.community_skills to service_role;
+alter table public.community_skills enable row level security;
+
+-- Signed-in users can read approved skills, their own, and (admins) all of
+-- them, but never the encrypted secret column. Only the gateway writes.
+revoke all on public.community_skills from anon, authenticated;
+grant select (slug, owner_id, owner_login, name, category, description, icon, credit_cost,
+              timeout_seconds, endpoint_url, repo_full_name, repo_url, commit_sha, tools,
+              status, review_note, created_at, updated_at, reviewed_at)
+    on public.community_skills to authenticated;
+
+drop policy if exists "community_skills_select" on public.community_skills;
+create policy "community_skills_select" on public.community_skills
+    for select to authenticated
+    using (status = 'approved' or owner_id = (select auth.uid()) or (select public.is_admin()));

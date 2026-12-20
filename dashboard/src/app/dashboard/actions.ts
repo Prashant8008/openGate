@@ -56,6 +56,22 @@ export async function disconnectGoogle() {
   redirect(`/dashboard/connections?google=${res?.ok ? "disconnected" : "error"}`);
 }
 
+/** Ask the gateway for a GitHub consent URL (used to publish community skills). */
+export async function connectGitHub() {
+  await requireUser();
+  const res = await gatewayFetch("/oauth/github/start", { method: "POST" });
+  if (!res?.ok) redirect("/dashboard/connections?github=unavailable");
+  const { url } = (await res.json()) as { url: string };
+  redirect(url);
+}
+
+export async function disconnectGitHub() {
+  await requireUser();
+  const res = await gatewayFetch("/oauth/github/disconnect", { method: "POST" });
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/connections?github=${res?.ok ? "disconnected" : "error"}`);
+}
+
 export async function signOut() {
   const { supabase } = await requireUser();
   await supabase.auth.signOut();

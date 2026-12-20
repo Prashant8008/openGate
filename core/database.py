@@ -344,6 +344,39 @@ class Database:
         rows = response.data or []
         return bool(rows and rows[0].get("is_admin"))
 
+    # ------------------------------------------------------------------ community hub
+    async def fetch_community_skills(
+        self, *, status: str | None = None, owner_id: str | None = None, slug: str | None = None
+    ) -> list[dict[str, Any]] | None:
+        """Rows of community_skills (secret column included: server-side only). None if unavailable."""
+        if self._client is None:
+            return []
+        query = self._client.table("community_skills").select("*")
+        if status:
+            query = query.eq("status", status)
+        if owner_id:
+            query = query.eq("owner_id", owner_id)
+        if slug:
+            query = query.eq("slug", slug)
+        try:
+            response = await query.order("slug").execute()
+        except Exception as exc:
+            logger.warning("Could not load community_skills (run schema.sql?): %s", exc)
+            return None
+        return list(response.data or [])
+
+    async def insert_community_skill(self, row: dict[str, Any]) -> None:
+        client = self._require_client()
+        await client.table("community_skills").insert(row).execute()
+
+    async def update_community_skill(self, slug: str, values: dict[str, Any]) -> None:
+        client = self._require_client()
+        await client.table("community_skills").update(values).eq("slug", slug).execute()
+
+    async def delete_community_skill(self, slug: str, owner_id: str) -> None:
+        client = self._require_client()
+        await client.table("community_skills").delete().eq("slug", slug).eq("owner_id", owner_id).execute()
+
     async def log_request(self, row: dict[str, Any]) -> None:
         """Record one /mcp request for the admin traffic charts. Never raises."""
         if self._client is None:

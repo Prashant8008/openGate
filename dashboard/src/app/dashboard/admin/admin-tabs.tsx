@@ -7,6 +7,7 @@ const TABS = [
   { href: "/dashboard/admin", label: "Overview" },
   { href: "/dashboard/admin/users", label: "Users" },
   { href: "/dashboard/admin/skills", label: "Skills catalog" },
+  { href: "/dashboard/admin/community", label: "Community" },
 ];
 
 export function AdminTabs() {

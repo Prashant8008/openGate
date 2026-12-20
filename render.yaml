@@ -28,5 +28,7 @@ services:
         sync: false
       # Add GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET later in the Environment tab
       # if you want "Connect Google" (meeting_action_executor).
+      # Add GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET for "Connect GitHub" and the
+      # community skill hub (docs/community-skills.md).
       - key: LOG_LEVEL
         value: INFO

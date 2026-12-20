@@ -23,7 +23,30 @@ export async function gatewayFetch(path: string, init: RequestInit = {}): Promis
   }
 }
 
-export type Connections = { google?: { email: string | null; scopes: string[] } };
+export type Connections = {
+  google?: { email: string | null; scopes: string[] };
+  github?: { login: string | null };
+};
+
+/** JSON from a gateway call made for the signed-in user, or an error message to show. */
+export async function gatewayJson<T>(path: string, init: RequestInit = {}): Promise<{ data?: T; error?: string }> {
+  const res = await gatewayFetch(path, {
+    ...init,
+    headers: { ...(init.headers ?? {}), ...(init.body ? { "Content-Type": "application/json" } : {}) },
+  });
+  if (!res) return { error: "Can't reach the gateway right now." };
+  let body: unknown = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* not JSON */
+  }
+  if (!res.ok) {
+    const detail = (body as { detail?: unknown } | null)?.detail;
+    return { error: typeof detail === "string" ? detail : `The gateway answered HTTP ${res.status}.` };
+  }
+  return { data: body as T };
+}
 
 export async function getConnections(): Promise<{ connections: Connections; error: string | null }> {
   const res = await gatewayFetch("/oauth/connections");

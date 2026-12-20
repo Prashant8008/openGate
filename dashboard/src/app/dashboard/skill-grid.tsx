@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Clock, Coins, Lock, Wrench } from "lucide-react";
+import { ChevronDown, Clock, Coins, ExternalLink, Lock, Users, Wrench } from "lucide-react";
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { SkillIcon } from "@/components/skill-icon";
 import type { Skill } from "@/lib/skills";
@@ -124,6 +124,16 @@ function SkillCard({
         <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700">
           <Clock className="h-3 w-3" aria-hidden /> {skill.timeout_seconds}s max
         </span>
+        {skill.community && skill.author && (
+          <a
+            href={skill.repo_url || `https://github.com/${skill.author}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 font-medium text-sky-800 hover:bg-sky-100"
+          >
+            <Users className="h-3 w-3" aria-hidden /> by @{skill.author} <ExternalLink className="h-3 w-3" aria-hidden />
+          </a>
+        )}
         {skill.required_oauth.map((p) => (
           <span key={p} className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 font-medium capitalize text-violet-700">
             <Lock className="h-3 w-3" aria-hidden /> Needs {p}
