@@ -26,6 +26,7 @@ export async function gatewayFetch(path: string, init: RequestInit = {}): Promis
 export type Connections = {
   google?: { email: string | null; scopes: string[] };
   github?: { login: string | null };
+  razorpay?: { hint: string; mode: "test" | "live" };
 };
 
 /** JSON from a gateway call made for the signed-in user, or an error message to show. */

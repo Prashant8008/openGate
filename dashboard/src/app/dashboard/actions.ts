@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { gatewayFetch } from "@/lib/gateway";
+import { gatewayFetch, gatewayJson } from "@/lib/gateway";
 import { getUser } from "@/lib/supabase/server";
 
 async function requireUser() {
@@ -70,6 +70,58 @@ export async function disconnectGitHub() {
   const res = await gatewayFetch("/oauth/github/disconnect", { method: "POST" });
   revalidatePath("/dashboard", "layout");
   redirect(`/dashboard/connections?github=${res?.ok ? "disconnected" : "error"}`);
+}
+
+/** Save the user's own Razorpay keys (checked and stored encrypted by the gateway). */
+export async function saveRazorpayKeys(_prev: { error?: string; ok?: boolean }, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
+  await requireUser();
+  const { error } = await gatewayJson("/credentials/razorpay", {
+    method: "POST",
+    body: JSON.stringify({
+      key_id: String(formData.get("key_id") ?? "").trim(),
+      key_secret: String(formData.get("key_secret") ?? "").trim(),
+    }),
+  });
+  if (error) return { error };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function removeRazorpayKeys() {
+  await requireUser();
+  const res = await gatewayFetch("/credentials/razorpay/disconnect", { method: "POST" });
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/connections?razorpay=${res?.ok ? "removed" : "error"}`);
+}
+
+export type CheckoutOrder = { order_id: string; amount: number; currency: string; key_id: string; credits: number; description: string };
+
+/** Create a Razorpay order for a credit pack. The gateway decides the price. */
+export async function createCreditOrder(pack: string): Promise<{ order?: CheckoutOrder; email?: string; error?: string }> {
+  const { user } = await requireUser();
+  const { data, error } = await gatewayJson<CheckoutOrder>("/billing/order", { method: "POST", body: JSON.stringify({ pack }) });
+  if (error || !data) return { error: error ?? "Could not start the payment." };
+  return { order: data, email: user.email ?? undefined };
+}
+
+/** Send Razorpay's success response to the gateway, which checks it and adds the credits. */
+export async function verifyCreditPayment(payload: {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}): Promise<{ credits?: number; error?: string }> {
+  await requireUser();
+  const { data, error } = await gatewayJson<{ applied: boolean; credits: number }>("/billing/verify", {
+    method: "POST",
+    body: JSON.stringify({
+      order_id: payload.razorpay_order_id,
+      payment_id: payload.razorpay_payment_id,
+      signature: payload.razorpay_signature,
+    }),
+  });
+  if (error || !data) return { error: error ?? "Could not confirm the payment." };
+  revalidatePath("/dashboard", "layout");
+  return { credits: data.credits };
 }
 
 export async function signOut() {

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarCheck, CirclePlay, FileText, Globe, Puzzle, Receipt, Table, Target, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarCheck, CirclePlay, FileText, Globe, IndianRupee, Puzzle, Receipt, Table, Target, type LucideIcon } from "lucide-react";
 
 // Icon names used in skill.yaml (`icon:`). Unknown names fall back to a puzzle piece.
 const ICONS: Record<string, LucideIcon> = {
@@ -10,6 +10,7 @@ const ICONS: Record<string, LucideIcon> = {
   receipt: Receipt,
   target: Target,
   "calendar-check": CalendarCheck,
+  "indian-rupee": IndianRupee,
   puzzle: Puzzle,
 };
 

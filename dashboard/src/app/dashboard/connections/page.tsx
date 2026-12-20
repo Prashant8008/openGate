@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { getConnections } from "@/lib/gateway";
 import { getSkillCatalog } from "@/lib/skills";
 import { connectGitHub, connectGoogle, disconnectGitHub, disconnectGoogle } from "../actions";
+import { RazorpayCard } from "./razorpay-card";
 
 const NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "error" }> = {
   connected: { text: "Google connected. Skills that need Google can now act on your account.", tone: "ok" },
@@ -21,6 +22,10 @@ const GITHUB_NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "erro
   unavailable: { text: "GitHub sign-in isn't available right now (the gateway is down or not configured).", tone: "error" },
   error: { text: "Something went wrong talking to GitHub. Please try again.", tone: "error" },
 };
+const RAZORPAY_NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "error" }> = {
+  removed: { text: "Razorpay keys removed from openGate. (They still work in Razorpay; regenerate them there if they leaked.)", tone: "ok" },
+  error: { text: "Couldn't remove the Razorpay keys. Please try again.", tone: "error" },
+};
 const TONE = {
   ok: "border-emerald-200 bg-emerald-50 text-emerald-900",
   warn: "border-amber-200 bg-amber-50 text-amber-900",
@@ -37,7 +42,8 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/dash
   const params = await searchParams;
   const notice =
     (typeof params.google === "string" ? NOTICES[params.google] : undefined) ??
-    (typeof params.github === "string" ? GITHUB_NOTICES[params.github] : undefined);
+    (typeof params.github === "string" ? GITHUB_NOTICES[params.github] : undefined) ??
+    (typeof params.razorpay === "string" ? RAZORPAY_NOTICES[params.razorpay] : undefined);
   const [{ connections, error }, { skills }] = await Promise.all([getConnections(), getSkillCatalog()]);
   const google = connections.google;
   const github = connections.github;
@@ -47,7 +53,7 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/dash
     <>
       <PageHeader
         title="Connections"
-        description="Connect an account once and the skills you switch on can act for you. Tokens are stored encrypted on the gateway and are never shown to your AI client."
+        description="Connect an account once and the skills you switch on can act for you. Tokens and keys are stored encrypted on the gateway and are never shown to your AI client."
       />
 
       {notice && <div className={`mb-5 rounded-xl border px-4 py-3 text-sm ${TONE[notice.tone]}`}>{notice.text}</div>}
@@ -166,6 +172,8 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/dash
             )}
           </div>
         </article>
+
+        <RazorpayCard saved={connections.razorpay} usedBy={usedBy("razorpay")} />
       </div>
     </>
   );
