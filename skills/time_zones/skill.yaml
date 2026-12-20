@@ -1,0 +1,11 @@
+slug: time_zones
+name: Time & Time Zones
+category: utilities
+description: >-
+  Tells the current time in any city or IANA time zone (Asia/Kolkata,
+  America/New_York...) and converts a meeting time from one zone to others,
+  with daylight saving handled. Runs entirely on the gateway; free.
+credit_cost: 0
+required_oauth: []
+timeout_seconds: 10
+icon: clock

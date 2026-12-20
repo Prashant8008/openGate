@@ -1,0 +1,11 @@
+slug: hacker_news
+name: Hacker News
+category: research
+description: >-
+  Reads Hacker News: today's top, new, best, Ask HN and Show HN stories,
+  full-text search across stories and comments, and a story's discussion
+  thread. Good for tech trends, launches and developer sentiment.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 30
+icon: newspaper

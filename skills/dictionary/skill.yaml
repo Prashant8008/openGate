@@ -1,0 +1,11 @@
+slug: dictionary
+name: Dictionary
+category: utilities
+description: >-
+  Looks up a word's meanings by part of speech, with example sentences,
+  from Wiktionary (English and many other languages). Useful for writing,
+  translation checks and explaining jargon.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 20
+icon: book-a

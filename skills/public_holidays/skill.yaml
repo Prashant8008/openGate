@@ -1,0 +1,11 @@
+slug: public_holidays
+name: Public Holidays
+category: utilities
+description: >-
+  Lists public holidays for India (national and state-wise) and 150+ other
+  countries for any year, and checks whether a date is a holiday or a
+  working day. Useful for delivery dates, payroll and scheduling. Free.
+credit_cost: 0
+required_oauth: []
+timeout_seconds: 10
+icon: calendar-days

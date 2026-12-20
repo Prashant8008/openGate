@@ -1,0 +1,11 @@
+slug: rss_reader
+name: RSS & News Feeds
+category: research
+description: >-
+  Reads any public RSS or Atom feed (news sites, blogs, podcasts, Google
+  Alerts, YouTube channels) and returns the latest items with titles, dates,
+  links and summaries. Can also find the feed on a website's homepage.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 30
+icon: rss

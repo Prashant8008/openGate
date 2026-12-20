@@ -1,0 +1,11 @@
+slug: calculator
+name: Calculator & Units
+category: utilities
+description: >-
+  Evaluates maths expressions exactly and safely (+ - * / ** %, sqrt, log, sin,
+  round, percentages...) and converts units of length, weight, area, volume,
+  speed, time, data size and temperature. Runs on the gateway; free.
+credit_cost: 0
+required_oauth: []
+timeout_seconds: 10
+icon: calculator

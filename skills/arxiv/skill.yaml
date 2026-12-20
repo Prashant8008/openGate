@@ -1,0 +1,11 @@
+slug: arxiv
+name: arXiv Papers
+category: research
+description: >-
+  Searches arXiv's 2.5 million research papers (AI, physics, maths, CS,
+  economics...) by keyword, author or category, and returns titles, authors,
+  dates, abstracts and PDF links. Read a full paper with the PDF Reader skill.
+credit_cost: 1
+required_oauth: []
+timeout_seconds: 30
+icon: graduation-cap
