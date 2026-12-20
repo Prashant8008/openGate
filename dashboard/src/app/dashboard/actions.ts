@@ -94,6 +94,25 @@ export async function removeRazorpayKeys() {
   redirect(`/dashboard/connections?razorpay=${res?.ok ? "removed" : "error"}`);
 }
 
+/** Save the user's own Tavily API key for the Web Search skill (checked and stored encrypted by the gateway). */
+export async function saveTavilyKey(_prev: { error?: string; ok?: boolean }, formData: FormData): Promise<{ error?: string; ok?: boolean }> {
+  await requireUser();
+  const { error } = await gatewayJson("/credentials/tavily", {
+    method: "POST",
+    body: JSON.stringify({ api_key: String(formData.get("api_key") ?? "").trim() }),
+  });
+  if (error) return { error };
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
+export async function removeTavilyKey() {
+  await requireUser();
+  const res = await gatewayFetch("/credentials/tavily/disconnect", { method: "POST" });
+  revalidatePath("/dashboard", "layout");
+  redirect(`/dashboard/connections?tavily=${res?.ok ? "removed" : "error"}`);
+}
+
 export type CheckoutOrder = { order_id: string; amount: number; currency: string; key_id: string; credits: number; description: string };
 
 /** Create a Razorpay order for a credit pack. The gateway decides the price. */

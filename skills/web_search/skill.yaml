@@ -1,0 +1,11 @@
+slug: web_search
+name: Web Search
+category: research
+description: >-
+  Searches the live web (or recent news) and returns the top results with
+  short extracts and links, built for AI agents. Uses your own Tavily API key
+  (free tier: 1,000 searches a month); add it on the Connections page.
+credit_cost: 1
+required_oauth: [tavily]
+timeout_seconds: 30
+icon: search

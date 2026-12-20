@@ -4,6 +4,7 @@ import { getConnections } from "@/lib/gateway";
 import { getSkillCatalog } from "@/lib/skills";
 import { connectGitHub, connectGoogle, disconnectGitHub, disconnectGoogle } from "../actions";
 import { RazorpayCard } from "./razorpay-card";
+import { TavilyCard } from "./tavily-card";
 
 const NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "error" }> = {
   connected: { text: "Google connected. Skills that need Google can now act on your account.", tone: "ok" },
@@ -26,6 +27,10 @@ const RAZORPAY_NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "er
   removed: { text: "Razorpay keys removed from openGate. (They still work in Razorpay; regenerate them there if they leaked.)", tone: "ok" },
   error: { text: "Couldn't remove the Razorpay keys. Please try again.", tone: "error" },
 };
+const TAVILY_NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "error" }> = {
+  removed: { text: "Tavily key removed from openGate. (It still works at Tavily; regenerate it there if it leaked.)", tone: "ok" },
+  error: { text: "Couldn't remove the Tavily key. Please try again.", tone: "error" },
+};
 const TONE = {
   ok: "border-emerald-200 bg-emerald-50 text-emerald-900",
   warn: "border-amber-200 bg-amber-50 text-amber-900",
@@ -43,7 +48,8 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/dash
   const notice =
     (typeof params.google === "string" ? NOTICES[params.google] : undefined) ??
     (typeof params.github === "string" ? GITHUB_NOTICES[params.github] : undefined) ??
-    (typeof params.razorpay === "string" ? RAZORPAY_NOTICES[params.razorpay] : undefined);
+    (typeof params.razorpay === "string" ? RAZORPAY_NOTICES[params.razorpay] : undefined) ??
+    (typeof params.tavily === "string" ? TAVILY_NOTICES[params.tavily] : undefined);
   const [{ connections, error }, { skills }] = await Promise.all([getConnections(), getSkillCatalog()]);
   const google = connections.google;
   const github = connections.github;
@@ -174,6 +180,7 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/dash
         </article>
 
         <RazorpayCard saved={connections.razorpay} usedBy={usedBy("razorpay")} />
+        <TavilyCard saved={connections.tavily} usedBy={usedBy("tavily")} />
       </div>
     </>
   );

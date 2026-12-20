@@ -27,6 +27,7 @@ export type Connections = {
   google?: { email: string | null; scopes: string[] };
   github?: { login: string | null };
   razorpay?: { hint: string; mode: "test" | "live" };
+  tavily?: { hint: string };
 };
 
 /** JSON from a gateway call made for the signed-in user, or an error message to show. */

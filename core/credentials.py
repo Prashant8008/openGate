@@ -1,4 +1,4 @@
-"""API keys that users paste themselves (Razorpay first; add more in PROVIDERS).
+"""API keys that users paste themselves (Razorpay, Tavily; add more in PROVIDERS).
 
 Some services have no "Connect" button: each user brings their own key. The
 dashboard posts the key here server-to-server (with the user's Supabase token);
@@ -56,6 +56,11 @@ PROVIDERS: dict[str, Provider] = {
             Field("key_secret", re.compile(r"^[A-Za-z0-9]{16,64}$"), "The Key Secret looks wrong (letters and digits only)."),
         ),
     ),
+    "tavily": Provider(
+        name="tavily",
+        label="Tavily",
+        fields=(Field("api_key", re.compile(r"^tvly-[A-Za-z0-9_-]{10,100}$"), "A Tavily API key starts with tvly-."),),
+    ),
 }
 
 
@@ -76,6 +81,9 @@ def describe(provider: str, raw: str) -> dict[str, Any] | None:
     if provider == "razorpay":
         key_id = record.get("key_id", "")
         return {"hint": _hint(key_id), "mode": "live" if key_id.startswith("rzp_live_") else "test"}
+    if provider == "tavily":
+        key = record.get("api_key", "")
+        return {"hint": f"tvly-...{key[-4:]}"} if key else None
     return None
 
 
@@ -90,6 +98,19 @@ async def _verify_razorpay(key_id: str, key_secret: str) -> None:
         raise HTTPException(400, "Razorpay rejected these keys. Copy the Key Id and Key Secret again.")
     if resp.status_code >= 400:
         raise HTTPException(502, f"Razorpay answered HTTP {resp.status_code} while checking the keys.")
+
+
+async def _verify_tavily(api_key: str) -> None:
+    """GET /usage costs no search credits; a wrong key gets 401."""
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT, headers={"User-Agent": DEFAULT_USER_AGENT}) as client:
+            resp = await client.get("https://api.tavily.com/usage", headers={"Authorization": f"Bearer {api_key}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(502, "Could not reach Tavily to check the key. Try again.") from exc
+    if resp.status_code in (401, 403):
+        raise HTTPException(400, "Tavily rejected this key. Copy it again from app.tavily.com.")
+    if resp.status_code >= 500:
+        raise HTTPException(502, f"Tavily answered HTTP {resp.status_code} while checking the key.")
 
 
 async def _dashboard_user(authorization: str | None) -> str:
@@ -116,6 +137,8 @@ async def save_credentials(
         record[field.name] = value
     if provider == "razorpay":
         await _verify_razorpay(record["key_id"], record["key_secret"])
+    elif provider == "tavily":
+        await _verify_tavily(record["api_key"])
     await db.save_oauth_token(user_id, provider, json.dumps(record))
     logger.info("%s key saved for user %s", spec.label, user_id)
     return {"ok": True, "connection": describe(provider, json.dumps(record))}
